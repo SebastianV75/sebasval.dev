@@ -1,9 +1,11 @@
 import { FAR, FROM, NEAR, STARS, STEP } from '../data/chihuahua';
 import { moonCycle } from './moon';
+import { fromChihuahua, planets, sun } from './orbit';
 
 /**
  * The sky over Chihuahua, looking from the east around to the south, drawn with characters on a canvas grid.
- * The skyline comes from elevation data and the stars from a catalogue, placed for tonight at nine.
+ * The skyline comes from elevation data; stars and planets are placed for this moment, and the light follows the real Sun.
+ * Only the disc is staged: Moon by night and Sun by day, always near the middle.
  * Every frame computes what each cell should show and repaints only the cells that changed.
  */
 
@@ -17,6 +19,7 @@ const INK = {
   far: [92, 110, 108],
   city: [206, 200, 176],
   violet: [186, 146, 248],
+  sun: [240, 214, 150],
 } satisfies Record<string, RGB>;
 
 const INKS = Object.values(INK);
@@ -32,8 +35,14 @@ const SHADES = INKS.map((ink) =>
 
 const HILL_RAMP = ' .:-=+*#';
 const MOON_RAMP = '=+*#%@';
+/** Ordered dithering: turns the brightness of the sky into evenly spaced dots. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+const smooth = (v: number, from: number, to: number) => {
+  const x = clamp((v - from) / (to - from));
+  return x * x * (3 - 2 * x);
+};
 const easeOut = (x: number) => 1 - (1 - x) ** 4;
 
 function hash(x: number, y: number): number {
@@ -73,25 +82,33 @@ function ridge(samples: readonly number[], x: number): number {
   return PLAIN - (samples[i]! + (samples[i + 1]! - samples[i]!) * (at - i)) * ROWS_PER_DEGREE;
 }
 
-/** Stars above the horizon at nine tonight: x and height as 0–1 fractions, size and name. */
-function starsTonight(now: Date, lang: string) {
-  const rad = Math.PI / 180;
-  const latitude = 28.6353 * rad;
-  const local = new Date(now.getTime() - 6 * 3_600_000); // Chihuahua is UTC-6 all year
-  const nine = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 27);
-  const days = (nine - Date.UTC(2000, 0, 1, 12)) / 86_400_000;
-  const sidereal = 280.46062 + 360.98564737 * days - 106.0777;
-  return STARS.flatMap(([ra, dec, magnitude, names]) => {
-    const hour = (sidereal - ra) * rad;
-    const d = dec * rad;
-    const altitude = Math.asin(Math.sin(latitude) * Math.sin(d) + Math.cos(latitude) * Math.cos(d) * Math.cos(hour));
-    const bearing =
-      Math.atan2(-Math.cos(d) * Math.sin(hour), Math.sin(d) * Math.cos(latitude) - Math.cos(d) * Math.cos(hour) * Math.sin(latitude)) / rad;
-    const x = (((bearing + 360) % 360) - FROM) / SPAN;
-    const up = altitude / rad / SKY_TOP;
+interface Star {
+  x: number;
+  y: number;
+  magnitude: number;
+  name?: string;
+  planet: boolean;
+}
+
+/** What is above the horizon right now, with x and height as 0–1 fractions. Daylight hides the faint ones first. */
+function skyNow(now: Date, lang: string) {
+  const sunAltitude = fromChihuahua(sun(now).ra, sun(now).dec, now).altitude;
+  const faintest = 4.5 - 9.5 * smooth(sunAltitude, -13, 1);
+  const place = (ra: number, dec: number, magnitude: number, names: string | undefined, planet: boolean): Star[] => {
+    if (magnitude > faintest) return [];
+    const { altitude, bearing } = fromChihuahua(ra, dec, now);
+    const x = (bearing - FROM) / SPAN;
+    const up = altitude / SKY_TOP;
     if (x < 0 || x >= 1 || up <= 0 || up >= 1) return [];
-    return [{ x, y: PLAIN * (1 - up), magnitude, name: names?.split('|')[lang === 'es' ? 0 : names.includes('|') ? 1 : 0] }];
-  });
+    return [{ x, y: PLAIN * (1 - up), magnitude, planet, name: names?.split('|')[lang === 'es' || !names.includes('|') ? 0 : 1] }];
+  };
+  return {
+    sunAltitude,
+    stars: [
+      ...planets(now).flatMap((p) => place(p.ra, p.dec, p.magnitude, p.name, true)),
+      ...STARS.flatMap(([ra, dec, magnitude, names]) => place(ra, dec, magnitude, names, false)),
+    ],
+  };
 }
 
 /** Picks the character whose ink sits closest to the ridge inside its cell, so shallow slopes stay smooth. */
@@ -108,8 +125,8 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   if (!ctx) return;
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const cycle = moonCycle(new Date());
-  const tonight = starsTonight(new Date(), lang);
+  let cycle = moonCycle(new Date());
+  let sky = skyNow(new Date(), lang);
 
   let cols = 0;
   let rows = 0;
@@ -122,8 +139,8 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
 
   const light = { x: 0, y: 0, toX: 0, toY: 0, power: 0, toPower: 0 };
   const planted: { col: number; row: number; at: number }[] = [];
-  const stars = new Map<number, (typeof tonight)[number]>();
-  /** Names written in the scene: hills always, stars only next to the pointer. */
+  const stars = new Map<number, Star>();
+  /** Names written in the scene: hills and planets always, stars only next to the pointer. */
   const labels: { text: string; col: number; row: number; x: number; y: number; reach: number; always: boolean; lit: number }[] = [];
   const lettering = new Map<number, { glyph: string; lit: number; always: boolean }>();
 
@@ -153,26 +170,41 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     placeNames();
   }
 
+  /** The disc in the middle: Moon by night; by day the Sun, which rises and sets behind the hills. */
+  function disc() {
+    const W = cols * cw;
+    const H = rows * ch;
+    const r = Math.min(W * 0.13, H * 0.17);
+    const isSun = sky.sunAltitude > -1.5;
+    const up = isSun ? smooth(sky.sunAltitude, -4, 16) : 1;
+    return { x: W * (cols < 90 ? 0.5 : 0.58), y: H * (0.36 + (1 - up) * 0.5), r, isSun };
+  }
+
   function placeNames() {
+    const lit = new Map(labels.map((label) => [label.text, label.lit]));
+    const d = disc();
     stars.clear();
     labels.length = 0;
-    for (const star of tonight) {
+    for (const star of sky.stars) {
       const col = Math.floor(star.x * cols);
       const row = Math.floor(star.y * rows);
       const key = row * cols + col;
       if (stars.has(key)) continue; // brightest first
       stars.set(key, star);
       if (!star.name || row >= Math.min(near[col]!, far[col]!)) continue;
+      const x = (col + 0.5) * cw;
+      const y = (row + 0.5) * ch;
+      if (Math.hypot(x - d.x, y - d.y) < d.r * 1.15) continue; // behind the disc
       const left = col + star.name.length + 3 > cols;
       labels.push({
         text: star.name,
         col: left ? col - star.name.length - 1 : col + 2,
         row,
-        x: (col + 0.5) * cw,
-        y: (row + 0.5) * ch,
+        x,
+        y,
         reach: 46 * dpr,
-        always: false,
-        lit: 0,
+        always: star.planet && cols >= 90,
+        lit: lit.get(star.name) ?? 0,
       });
     }
     for (const hill of HILLS) {
@@ -188,7 +220,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
         y: ((peak + PLAIN * rows) / 2) * ch,
         reach: ((b - a) / 2) * cw,
         always: true,
-        lit: 0,
+        lit: lit.get(hill.name) ?? 0,
       });
     }
   }
@@ -216,10 +248,10 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     }
 
     const reveal = calm ? 2 : easeOut(clamp(t / 1.9)) * 1.35;
-    const W = cols * cw;
-    const moonX = W * (cols < 90 ? 0.5 : 0.58);
-    const moonY = rows * ch * 0.36;
-    const moonR = Math.min(W * 0.13, rows * ch * 0.17);
+    const { x: moonX, y: moonY, r: moonR, isSun } = disc();
+    const day = smooth(sky.sunAltitude, -12, 10);
+    /** Strongest with the Sun on the horizon. */
+    const dusk = Math.exp(-((sky.sunAltitude / 6) ** 2));
     const moonSide = cycle < 0.5 ? 1 : -1;
     const terminator = Math.cos(cycle * Math.PI * 2);
     const reach = 150 * dpr;
@@ -236,7 +268,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
         let glyph = ' ';
         let ink = inkIndex.star;
         let level = 0;
-        let sky = false;
+        let open = false;
 
         const n0 = near[col]!;
         const n1 = near[col + 1]!;
@@ -258,9 +290,9 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
             }
           } else if (grain < (0.2 + block * 0.5) * (1 - depth) ** 1.3) {
             const kind = hash(col + 11, row + 29);
-            const flicker = kind > 0.94 ? 0.35 * Math.sin(t * 1.3 + kind * 900) : 0;
+            const flicker = kind > 0.94 ? 0.35 * Math.sin(t * 1.3 + kind * 900) * (1 - day) : 0;
             glyph = kind > 0.86 ? ':' : kind > 0.8 ? "'" : '.';
-            level = (0.34 + kind * 0.5 + flicker) * (1 - depth * 0.6);
+            level = (0.34 + kind * 0.5 + flicker) * (1 - depth * 0.6) * (1 - day * 0.45);
           }
         } else if (row >= Math.min(Math.floor(n0), Math.floor(n1) + 1)) {
           if (row <= Math.max(Math.floor(n0), Math.floor(n1))) {
@@ -274,7 +306,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
             const grass = noise(col * 0.45, row * 0.8) * 0.72 + grain * 0.34 + (wind - 0.5) * 0.55 - depth * 0.3;
             glyph = HILL_RAMP[Math.floor(clamp(grass, 0, 0.99) * HILL_RAMP.length)]!;
             ink = inkIndex.hill;
-            level = 0.34 + wind * 0.42 - depth * 0.14;
+            level = 0.34 + wind * 0.42 - depth * 0.14 + day * 0.16;
           }
         } else if (row >= Math.floor(f0)) {
           ink = inkIndex.far;
@@ -286,11 +318,17 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
             level = 0.42;
           }
         } else {
-          sky = true;
+          open = true;
           const dx = px - moonX;
           const dy = py - moonY;
           const distance = Math.hypot(dx, dy);
-          if (distance < moonR) {
+          if (distance < moonR && isSun) {
+            const boil = noise(col * 0.5 + t * 0.25, row * 0.8 - t * 0.15);
+            const round = 1 - (distance / moonR) ** 2 * 0.5;
+            glyph = MOON_RAMP[Math.floor(clamp(boil * 0.45 + round * 0.6, 0, 0.99) * MOON_RAMP.length)]!;
+            ink = inkIndex.sun;
+            level = 0.6 + round * 0.4;
+          } else if (distance < moonR) {
             const half = Math.sqrt(moonR * moonR - dy * dy);
             const lit = dx * moonSide > terminator * half;
             if (lit) {
@@ -307,14 +345,26 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
             const star = stars.get(i);
             if (star) {
               const twinkle = Math.sin(t * (0.5 + grain * 1.6) + grain * 40);
-              glyph = star.magnitude < 1.3 ? '*' : star.magnitude < 2.6 ? '+' : '.';
+              glyph = star.planet ? 'o' : star.magnitude < 1.3 ? '*' : star.magnitude < 2.6 ? '+' : '.';
               level = clamp(0.95 - star.magnitude * 0.13, 0.36, 1) + twinkle * 0.12;
               if (star.magnitude < 1.3) ink = inkIndex.pale;
+            } else if (day > 0.01) {
+              // Daylight: brighter towards the horizon and around the Sun, with haze drifting through.
+              const height = row / Math.max(1, Math.min(n0, f0));
+              const halo = isSun ? Math.exp(-(distance / moonR - 1) * 0.9) : 0;
+              const haze = noise(col * 0.035 - t * 0.05, row * 0.16 + 9);
+              const shine = (day * (0.04 + height ** 2.2 * 0.42) + dusk * height ** 3 * 0.25) * (0.45 + haze * 1.1) + halo * day * 0.5;
+              if (shine > BAYER[(row % 4) * 4 + (col % 4)]!) {
+                const warm = halo > 0.3 || dusk * height ** 2 > 0.3 + grain * 0.4;
+                glyph = halo > 0.55 ? ':' : '.';
+                ink = warm ? inkIndex.sun : inkIndex.star;
+                level = (warm ? 0.4 : 0.36) + halo * 0.35 + shine * 0.4;
+              }
             }
           }
         }
 
-        if (sky) {
+        if (open) {
           for (const star of planted) {
             const age = (now - star.at) / 1000;
             if (star.col === col && star.row === row) {
@@ -388,6 +438,14 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     draw(now);
   }
 
+  /** The sky moves slowly: placing everything again once a minute is enough. */
+  function advance() {
+    cycle = moonCycle(new Date());
+    sky = skyNow(new Date(), lang);
+    placeNames();
+    if (still.matches) refresh();
+  }
+
   /** Runs the loop only while the scene is on screen; with reduced motion it paints once per change. */
   function refresh() {
     cancelAnimationFrame(frame);
@@ -433,7 +491,11 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     layout();
     draw(performance.now());
   }).observe(host);
-  document.addEventListener('visibilitychange', refresh);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) advance();
+    refresh();
+  });
+  setInterval(advance, 60_000);
   still.addEventListener('change', refresh);
 
   layout();
