@@ -96,6 +96,7 @@ export const copy = {
   en: {
     title: 'Sebastián Valenzuela',
     description: 'Software developer in Chihuahua, Mexico. I make things with code and AI.',
+    imageAlt: 'The hills of Chihuahua under the moon, drawn with characters, above the name Sebastián Valenzuela',
     intro: 'I make things with code and AI. Sometimes they even work.',
     status:
       'I’m studying systems engineering in Chihuahua, Mexico, and looking for an internship: mornings, on site or remote.',
@@ -116,6 +117,7 @@ export const copy = {
   es: {
     title: 'Sebastián Valenzuela',
     description: 'Desarrollador de software en Chihuahua, México. Hago cosas con código e IA.',
+    imageAlt: 'Los cerros de Chihuahua bajo la luna, dibujados con caracteres, sobre el nombre Sebastián Valenzuela',
     intro: 'Hago cosas con código e IA. A veces hasta funcionan.',
     status: 'Estudio Ingeniería en Sistemas en Chihuahua y busco prácticas: por las mañanas, presenciales o remotas.',
     projects: 'Proyectos',
