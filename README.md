@@ -10,4 +10,8 @@ pnpm dev      # http://127.0.0.1:4330
 pnpm build    # revisa tipos y compila a dist/
 ```
 
-Cada push a `main` se publica solo: GitHub avisa a Coolify, que construye el `Dockerfile` y reemplaza el contenedor.
+## Publicación
+
+1. El webhook del repo manda cada push, firmado, a `coolify.sebasval.dev`. El túnel de Cloudflare solo deja pasar esa ruta.
+2. Coolify revisa la firma, construye la imagen y espera a que responda antes de quitar la versión anterior.
+3. Si la construcción falla, la versión anterior sigue en línea.
