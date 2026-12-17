@@ -1,0 +1,16 @@
+---
+import { MARK, MARK_DIGITS } from '../mark';
+---
+
+<svg viewBox="0 0 39 39" width="39" height="39" aria-hidden="true"><path d={MARK} /><path d={MARK_DIGITS} /></svg>
+
+<style>
+  svg {
+    display: block;
+    fill: var(--paper);
+    shape-rendering: crispEdges;
+  }
+  path + path {
+    fill: var(--violet);
+  }
+</style>

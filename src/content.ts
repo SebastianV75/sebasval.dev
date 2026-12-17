@@ -13,6 +13,8 @@ interface Project {
   /** What the drawing shows, for people who cannot see it. */
   piece: Record<Lang, string>;
   links: Link[];
+  /** Has its own page, written in src/stories. */
+  story?: boolean;
 }
 
 const github = 'https://github.com/SebastianV75';
@@ -42,6 +44,7 @@ export const projects: Project[] = [
     },
     piece: { en: 'Quote for painting a house, total 29,823.60 pesos', es: 'Cotización para pintar una casa, total de $29,823.60' },
     links: [open('https://coti.sebasval.dev'), code('coti')],
+    story: true,
   },
   {
     id: 'verbatim',
@@ -55,19 +58,7 @@ export const projects: Project[] = [
       es: 'Cláusula de un acta con la cita marcada y verificada',
     },
     links: [open('https://verbatim-app-ten.vercel.app'), code('verbatim')],
-  },
-  {
-    id: 'compuerta',
-    name: 'Compuerta',
-    text: {
-      en: 'Two of us wrote a circuit simulator so we wouldn’t have to use Multisim in class. The teacher couldn’t take the .exe because Windows called it a virus, so we handed in the whole thing as one HTML file.',
-      es: 'Entre dos hicimos un simulador de circuitos para no usar Multisim en la clase. El profe no aceptó el .exe porque Windows lo marcaba como virus, así que lo entregamos completo en un solo archivo HTML.',
-    },
-    piece: {
-      en: 'Registers of the 4-bit CPU after each step of its test program',
-      es: 'Registros de la CPU de 4 bits después de cada paso de su prueba',
-    },
-    links: [],
+    story: true,
   },
   {
     id: 'hushnote',
@@ -100,7 +91,11 @@ export const copy = {
     intro: 'I make things with code and AI. Sometimes they even work.',
     status:
       'I’m studying systems engineering in Chihuahua, Mexico, and looking for an internship: mornings, on site or remote.',
+    now: 'Now, in December 2026: I’m still building Coti. Each business now has its own account; next is paying the deposit online.',
     projects: 'Projects',
+    story: 'how it was made',
+    home: 'Home',
+    next: 'Next:',
     also: 'I also worked on',
     unraw: ', which sorts loose notes, and',
     meet2do: ', which came 4th at Innovathon.',
@@ -112,7 +107,8 @@ export const copy = {
     copy: 'copy',
     copied: 'copied',
     copyLabel: 'Copy email address',
-    view: 'The hills are Chihuahua’s, seen from downtown. The stars are where they’ll be tonight at nine, and the moon is in today’s phase.',
+    view: 'This is the sky over Chihuahua right now, seen from downtown: the hills, stars and planets are where they should be. The disc isn’t: I put it in the middle on purpose. At night it’s the Moon in today’s phase, and by day it’s the Sun.',
+    clock: 'Local time there:',
   },
   es: {
     title: 'Sebastián Valenzuela',
@@ -120,7 +116,11 @@ export const copy = {
     imageAlt: 'Los cerros de Chihuahua bajo la luna, dibujados con caracteres, sobre el nombre Sebastián Valenzuela',
     intro: 'Hago cosas con código e IA. A veces hasta funcionan.',
     status: 'Estudio Ingeniería en Sistemas en Chihuahua y busco prácticas: por las mañanas, presenciales o remotas.',
+    now: 'Ahora, en diciembre de 2026: sigo con Coti. Ya hay una cuenta para cada negocio y lo que sigue es que el anticipo se pague en línea.',
     projects: 'Proyectos',
+    story: 'cómo se hizo',
+    home: 'Inicio',
+    next: 'Sigue:',
     also: 'También trabajé en',
     unraw: ', que ordena notas sueltas, y en',
     meet2do: ', que quedó en 4.º lugar en Innovathon.',
@@ -132,6 +132,7 @@ export const copy = {
     copy: 'copiar',
     copied: 'copiado',
     copyLabel: 'Copiar correo',
-    view: 'Los cerros son los de Chihuahua, vistos desde el centro. Las estrellas están donde van a estar hoy a las nueve de la noche, y la luna va en la fase de hoy.',
+    view: 'Es el cielo de Chihuahua en este momento, visto desde el centro: los cerros, las estrellas y los planetas están en su lugar. El disco no, ese lo puse en medio a propósito: de noche es la luna con la fase de hoy y de día es el sol.',
+    clock: 'Hora de allá:',
   },
 } satisfies Record<Lang, Record<string, string>>;

@@ -58,6 +58,26 @@ a {
   color: inherit;
 }
 
+.wrap {
+  width: min(100% - 2 * var(--gutter), 62rem);
+  margin-inline: auto;
+}
+
+.quiet {
+  color: var(--moss);
+}
+
+.link {
+  text-decoration: underline 1px var(--line);
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 160ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    text-decoration-color: var(--violet);
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--violet);
   outline-offset: 4px;

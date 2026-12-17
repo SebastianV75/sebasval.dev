@@ -168,31 +168,6 @@ function verbatim() {
   return s.rows();
 }
 
-/** First steps of the test bench that proves the 4-bit CPU: registers after each clock pulse. */
-function compuerta() {
-  const s = new Sheet();
-  s.text(0, 0, 'CPU de 4 bits').text(22, 0, 'R1').text(30, 0, 'R2').text(38, 0, 'R3');
-  s.line([[0, 1], [39, 1]]);
-  const steps: [string, string, string, string, number][] = [
-    ['R1 <- entrada 5', '5', '0', '0', 1],
-    ['R2 <- entrada 3', '5', '3', '0', 2],
-    ['R3 <- entrada 6', '5', '3', '6', 3],
-    ['R1 <- R1 - R2', '2', '3', '6', 1],
-    ['R3 - R1 compara', '2', '3', '6', 0],
-    ['R2 <- R1', '2', '2', '6', 2],
-    ['R3 <- entrada C', '2', '2', 'C', 3],
-  ];
-  steps.forEach(([name, r1, r2, r3, changed], i) => {
-    const y = i + 2;
-    s.text(0, y, name);
-    [r1, r2, r3].forEach((value, r) => {
-      const hit = changed === r + 1;
-      s.text(23 + r * 8, y, value, hit ? 'mark' : 'quiet', hit ? i * 12 : undefined);
-    });
-  });
-  return s.rows();
-}
-
 /** The Markdown file hushnote leaves after a meeting. */
 function hushnote() {
   const s = new Sheet();
@@ -212,6 +187,5 @@ export const art = {
   ecotienda: ecotienda(),
   coti: coti(),
   verbatim: verbatim(),
-  compuerta: compuerta(),
   hushnote: hushnote(),
 };
