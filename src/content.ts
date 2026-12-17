@@ -86,7 +86,7 @@ export const projects: Project[] = [
 
 export const links = {
   github,
-  x: 'https://x.com/7suuba',
+  x: 'https://x.com/sebas_vz20',
   email: 'sebasvalop0220@gmail.com',
   unraw: 'https://unraw-web.vercel.app',
   meet2do: 'https://meet2dos.netlify.app',
