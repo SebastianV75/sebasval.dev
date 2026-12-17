@@ -1,0 +1,42 @@
+---
+import { art } from '../art';
+
+interface Props {
+  id: keyof typeof art;
+  label: string;
+}
+const { id, label } = Astro.props;
+const html = art[id]
+  .map((row) =>
+    row
+      .map(({ text, tone, step }) => {
+        if (tone === 'quiet') return text;
+        const tag = { plain: 'b', mark: 'mark', wire: 'i' }[tone];
+        return `<${tag}${step === undefined ? '' : ` style="--n:${step}"`}>${text}</${tag}>`;
+      })
+      .join('')
+      .trimEnd(),
+  )
+  .join('\n');
+---
+
+<pre role="img" aria-label={label} set:html={html} />
+
+<style>
+  /* OpenMono's box-drawing glyphs are exactly 1.25em tall, so lines join without gaps. */
+  pre {
+    font: 400 clamp(0.5625rem, 3.1vw, 0.875rem) / 1.25 OpenMono, monospace;
+    color: var(--moss);
+  }
+  pre :global(b) {
+    font-weight: 400;
+    color: var(--paper);
+  }
+  pre :global(i) {
+    font-style: normal;
+  }
+  pre :global(mark) {
+    background: none;
+    color: var(--violet);
+  }
+</style>

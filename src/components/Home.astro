@@ -1,0 +1,344 @@
+---
+import '../styles/global.css';
+import { copy, links, projects, type Lang } from '../content';
+import { MARK, MARK_DIGITS } from '../mark';
+import Art from './Art.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = copy[lang];
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    <meta name="theme-color" content="#0b0d0b" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={new URL('/', Astro.site)} />
+    <link rel="alternate" hreflang="es" href={new URL('/es/', Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/openmono-medium.woff2" as="font" type="font/woff2" crossorigin />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+  </head>
+  <body>
+    <header class="sky" data-sky>
+      <canvas aria-hidden="true"></canvas>
+      <nav class="wrap">
+        <svg viewBox="0 0 39 39" aria-hidden="true"><path d={MARK} /><path d={MARK_DIGITS} /></svg>
+        <a class="link" href={t.cvUrl}>{t.cv}</a>
+        <a class="link" href={t.otherUrl} hreflang={t.otherLang} lang={t.otherLang}>{t.other}</a>
+      </nav>
+    </header>
+
+    <main class="wrap">
+      <div class="intro">
+        <h1>Sebastián Valenzuela</h1>
+        <p class="lead">{t.intro}</p>
+        <p class="quiet">{t.status}</p>
+      </div>
+
+      <section aria-label={t.projects}>
+        {
+          projects.map((p) => (
+            <article>
+              <div>
+                <h2>{p.name}</h2>
+                <p>{p.text[lang]}</p>
+                {p.links.length > 0 && (
+                  <p class="links">
+                    {p.links.map((l) => (
+                      <a class="link" href={l.url} aria-label={`${p.name}: ${l.label[lang]}`}>
+                        {l.label[lang]}
+                      </a>
+                    ))}
+                  </p>
+                )}
+              </div>
+              <Art id={p.id} label={p.piece[lang]} />
+            </article>
+          ))
+        }
+        <p class="also">
+          {t.also} <a class="link" href={links.unraw}>Unraw</a>{t.unraw} <a class="link" href={links.meet2do}>Meet2Do</a>{t.meet2do}
+        </p>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <div class="contact">
+        <span class="email">
+          <a class="link" href={`mailto:${links.email}`}>{links.email}</a>
+          <button type="button" data-copy={links.email} aria-label={t.copyLabel}>
+            <span>{t.copy}</span><span aria-hidden="true">{t.copied}</span>
+          </button>
+          <span class="sr" role="status" data-copied={t.copied}></span>
+        </span>
+        <a class="link" href={links.github}>GitHub</a>
+        <a class="link" href={links.x}>X</a>
+      </div>
+      <p class="quiet">{t.view}</p>
+    </footer>
+
+    <script>
+      import { startSky } from '../scripts/sky';
+
+      const host = document.querySelector<HTMLElement>('[data-sky]')!;
+      const canvas = host.querySelector('canvas')!;
+      document.fonts.load('500 14px OpenMono').finally(() => startSky(canvas, host, document.documentElement.lang));
+
+      const button = document.querySelector<HTMLButtonElement>('[data-copy]')!;
+      const status = document.querySelector<HTMLElement>('[data-copied]')!;
+      let reset = 0;
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(button.dataset.copy!);
+        } catch {
+          return;
+        }
+        button.classList.add('done');
+        status.textContent = status.dataset.copied!;
+        clearTimeout(reset);
+        reset = window.setTimeout(() => {
+          button.classList.remove('done');
+          status.textContent = '';
+        }, 1600);
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .wrap {
+    width: min(100% - 2 * var(--gutter), 62rem);
+    margin-inline: auto;
+  }
+
+  .quiet {
+    color: var(--moss);
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .link {
+    text-decoration: underline 1px var(--line);
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color 160ms ease;
+  }
+
+  /* Scene */
+  .sky {
+    position: relative;
+    height: clamp(17rem, 43svh, 34rem);
+    overflow: hidden;
+    cursor: crosshair;
+  }
+  .sky canvas {
+    position: absolute;
+    inset: 0;
+    user-select: none;
+  }
+  nav {
+    position: relative;
+    display: flex;
+    gap: 1.5rem;
+    padding-top: 1.5rem;
+    font-size: 0.9375rem;
+  }
+  nav svg {
+    width: 39px;
+    height: 39px;
+    margin: -0.5rem auto 0 0;
+    fill: var(--paper);
+    shape-rendering: crispEdges;
+  }
+  nav svg path + path {
+    fill: var(--violet);
+  }
+
+  /* Intro */
+  .intro {
+    padding-top: clamp(1.25rem, 3svh, 2.75rem);
+  }
+  h1 {
+    font: 700 clamp(2.5rem, 1.6rem + 3.6vw, 4rem) / 1 'OpenMono Narrow', OpenMono, monospace;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .lead {
+    margin-top: 1rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+    text-wrap: balance;
+  }
+  .intro .quiet {
+    margin-top: 0.25rem;
+    max-width: 76ch;
+    text-wrap: pretty;
+  }
+
+  /* Projects: the story on one side, a real piece of the work on the other. */
+  section {
+    display: grid;
+    gap: clamp(3rem, 8svh, 5.5rem);
+    padding-top: clamp(2.5rem, 7svh, 5rem);
+  }
+  article {
+    display: grid;
+    grid-template-columns: minmax(0, 27rem) auto;
+    justify-content: space-between;
+    gap: 1.25rem 2.5rem;
+    align-items: start;
+  }
+  article :global(pre) {
+    width: 46ch;
+  }
+  h2 {
+    font: 700 1.75rem / 1.1 'OpenMono Narrow', OpenMono, monospace;
+    letter-spacing: -0.01em;
+  }
+  h2 + p {
+    margin-top: 0.625rem;
+    text-wrap: pretty;
+  }
+  .links {
+    display: flex;
+    gap: 1.25rem;
+    margin-top: 0.75rem;
+    color: var(--moss);
+  }
+  .links .link {
+    padding-block: 0.25rem;
+  }
+  .also {
+    max-width: 62ch;
+    color: var(--moss);
+    text-wrap: pretty;
+  }
+
+  /* Footer */
+  footer {
+    display: grid;
+    gap: 1.5rem;
+    padding-block: clamp(3rem, 8svh, 5.5rem) 2.5rem;
+  }
+  .contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+  .email {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+  }
+  footer .quiet {
+    max-width: 70ch;
+    font-size: 0.875rem;
+    text-wrap: pretty;
+  }
+  button {
+    position: relative;
+    display: inline-grid;
+    justify-items: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--moss);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      transform 140ms var(--ease-out),
+      color 160ms ease;
+  }
+  /* Larger hit area without moving the text. */
+  button::after {
+    content: '';
+    position: absolute;
+    inset: -0.5rem;
+  }
+  button:active {
+    transform: scale(0.96);
+  }
+  button span {
+    grid-area: 1 / 1;
+  }
+  button span + span {
+    color: var(--violet);
+  }
+  button:not(.done) span + span,
+  button.done span:first-child {
+    visibility: hidden;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .link:hover {
+      text-decoration-color: var(--violet);
+    }
+    button:hover {
+      color: var(--paper);
+    }
+    /* Current runs through the diagram; in the other pieces the mark is written again. */
+    article:hover :global(pre i) {
+      animation: current 2.4s linear calc(var(--n) * 15ms) infinite;
+    }
+    article:hover :global(pre mark) {
+      animation: write 200ms var(--ease-out) calc(var(--n) * 14ms) backwards;
+    }
+  }
+  @keyframes current {
+    0%,
+    14%,
+    100% {
+      color: inherit;
+    }
+    3% {
+      color: var(--violet);
+    }
+  }
+  @keyframes write {
+    from {
+      color: var(--night);
+    }
+  }
+
+  @media (max-width: 58rem) {
+    article {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    article :global(pre) {
+      width: auto;
+    }
+    h2 + p {
+      max-width: 62ch;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button:active {
+      transform: none;
+    }
+    article:hover :global(pre i),
+    article:hover :global(pre mark) {
+      animation: none;
+    }
+    article:hover :global(pre i) {
+      color: var(--violet);
+    }
+  }
+</style>

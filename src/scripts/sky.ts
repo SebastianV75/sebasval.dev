@@ -1,0 +1,441 @@
+import { FAR, FROM, NEAR, STARS, STEP } from '../data/chihuahua';
+import { moonCycle } from './moon';
+
+/**
+ * The sky over Chihuahua, looking from the east around to the south, drawn with characters on a canvas grid.
+ * The skyline comes from elevation data and the stars from a catalogue, placed for tonight at nine.
+ * Every frame computes what each cell should show and repaints only the cells that changed.
+ */
+
+type RGB = readonly [number, number, number];
+
+const BG: RGB = [11, 13, 11];
+const INK = {
+  star: [134, 148, 226],
+  pale: [230, 234, 223],
+  hill: [148, 164, 142],
+  far: [92, 110, 108],
+  city: [206, 200, 176],
+  violet: [186, 146, 248],
+} satisfies Record<string, RGB>;
+
+const INKS = Object.values(INK);
+const inkIndex = Object.fromEntries(Object.keys(INK).map((k, i) => [k, i])) as Record<keyof typeof INK, number>;
+
+const LEVELS = 12;
+const SHADES = INKS.map((ink) =>
+  Array.from({ length: LEVELS + 1 }, (_, i) => {
+    const a = i / LEVELS;
+    return `rgb(${ink.map((v, c) => Math.round(BG[c]! + (v - BG[c]!) * a)).join(' ')})`;
+  }),
+);
+
+const HILL_RAMP = ' .:-=+*#';
+const MOON_RAMP = '=+*#%@';
+
+const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+const easeOut = (x: number) => 1 - (1 - x) ** 4;
+
+function hash(x: number, y: number): number {
+  let h = Math.imul(x + 101, 374761393) ^ Math.imul(y + 57, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function noise(x: number, y: number): number {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const fx = x - xi;
+  const fy = y - yi;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const top = hash(xi, yi) + (hash(xi + 1, yi) - hash(xi, yi)) * sx;
+  const bottom = hash(xi, yi + 1) + (hash(xi + 1, yi + 1) - hash(xi, yi + 1)) * sx;
+  return top + (bottom - top) * sy;
+}
+
+const SPAN = (NEAR.length - 1) * STEP;
+/** Where the plain starts, as a fraction of the rows. */
+const PLAIN = 0.84;
+/** Hills are drawn taller than they look, or they would be one row high. */
+const ROWS_PER_DEGREE = 0.062;
+const SKY_TOP = 64;
+
+const HILLS = [
+  { name: 'El Coronel', bearing: 64, from: 55, to: 72 },
+  { name: 'Cerro Grande', bearing: 153, from: 146, to: 162 },
+];
+
+/** Skyline height at x (0–1) as a fraction of the rows. */
+function ridge(samples: readonly number[], x: number): number {
+  const at = clamp(x) * (samples.length - 1);
+  const i = Math.min(samples.length - 2, Math.floor(at));
+  return PLAIN - (samples[i]! + (samples[i + 1]! - samples[i]!) * (at - i)) * ROWS_PER_DEGREE;
+}
+
+/** Stars above the horizon at nine tonight: x and height as 0–1 fractions, size and name. */
+function starsTonight(now: Date, lang: string) {
+  const rad = Math.PI / 180;
+  const latitude = 28.6353 * rad;
+  const local = new Date(now.getTime() - 6 * 3_600_000); // Chihuahua is UTC-6 all year
+  const nine = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 27);
+  const days = (nine - Date.UTC(2000, 0, 1, 12)) / 86_400_000;
+  const sidereal = 280.46062 + 360.98564737 * days - 106.0777;
+  return STARS.flatMap(([ra, dec, magnitude, names]) => {
+    const hour = (sidereal - ra) * rad;
+    const d = dec * rad;
+    const altitude = Math.asin(Math.sin(latitude) * Math.sin(d) + Math.cos(latitude) * Math.cos(d) * Math.cos(hour));
+    const bearing =
+      Math.atan2(-Math.cos(d) * Math.sin(hour), Math.sin(d) * Math.cos(latitude) - Math.cos(d) * Math.cos(hour) * Math.sin(latitude)) / rad;
+    const x = (((bearing + 360) % 360) - FROM) / SPAN;
+    const up = altitude / rad / SKY_TOP;
+    if (x < 0 || x >= 1 || up <= 0 || up >= 1) return [];
+    return [{ x, y: PLAIN * (1 - up), magnitude, name: names?.split('|')[lang === 'es' ? 0 : names.includes('|') ? 1 : 0] }];
+  });
+}
+
+/** Picks the character whose ink sits closest to the ridge inside its cell, so shallow slopes stay smooth. */
+function ridgeGlyph(y: number, nextY: number): string {
+  const slope = nextY - y;
+  if (slope < -0.42) return '/';
+  if (slope > 0.42) return '\\';
+  const inside = y - Math.floor(y);
+  return inside < 0.3 ? '\u00af' : inside < 0.68 ? '-' : '_';
+}
+
+export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: string) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const cycle = moonCycle(new Date());
+  const tonight = starsTonight(new Date(), lang);
+
+  let cols = 0;
+  let rows = 0;
+  let cw = 0; // cell size in device pixels
+  let ch = 0;
+  let dpr = 1;
+  let painted = new Int32Array(0);
+  let near = new Float32Array(0);
+  let far = new Float32Array(0);
+
+  const light = { x: 0, y: 0, toX: 0, toY: 0, power: 0, toPower: 0 };
+  const planted: { col: number; row: number; at: number }[] = [];
+  const stars = new Map<number, (typeof tonight)[number]>();
+  /** Names written in the scene: hills always, stars only next to the pointer. */
+  const labels: { text: string; col: number; row: number; x: number; y: number; reach: number; always: boolean; lit: number }[] = [];
+  const lettering = new Map<number, { glyph: string; lit: number; always: boolean }>();
+
+  const started = performance.now();
+  let last = 0;
+  let frame = 0;
+  let visible = true;
+
+  function layout() {
+    const box = host.getBoundingClientRect();
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    const size = box.width < 640 ? 9 : 10.5;
+    cw = Math.round(size * 0.6 * dpr);
+    ch = Math.round(size * 1.14 * dpr);
+    cols = Math.ceil((box.width * dpr) / cw);
+    rows = Math.ceil((box.height * dpr) / ch);
+    canvas.width = cols * cw;
+    canvas.height = rows * ch;
+    canvas.style.width = `${canvas.width / dpr}px`;
+    canvas.style.height = `${canvas.height / dpr}px`;
+    ctx!.font = `500 ${size * dpr}px OpenMono, monospace`;
+    ctx!.textBaseline = 'middle';
+    ctx!.textAlign = 'center';
+    painted = new Int32Array(cols * rows);
+    near = Float32Array.from({ length: cols + 1 }, (_, c) => ridge(NEAR, c / cols) * rows);
+    far = Float32Array.from({ length: cols + 1 }, (_, c) => ridge(FAR, c / cols) * rows);
+    placeNames();
+  }
+
+  function placeNames() {
+    stars.clear();
+    labels.length = 0;
+    for (const star of tonight) {
+      const col = Math.floor(star.x * cols);
+      const row = Math.floor(star.y * rows);
+      const key = row * cols + col;
+      if (stars.has(key)) continue; // brightest first
+      stars.set(key, star);
+      if (!star.name || row >= Math.min(near[col]!, far[col]!)) continue;
+      const left = col + star.name.length + 3 > cols;
+      labels.push({
+        text: star.name,
+        col: left ? col - star.name.length - 1 : col + 2,
+        row,
+        x: (col + 0.5) * cw,
+        y: (row + 0.5) * ch,
+        reach: 46 * dpr,
+        always: false,
+        lit: 0,
+      });
+    }
+    for (const hill of HILLS) {
+      const a = Math.floor(((hill.from - FROM) / SPAN) * cols);
+      const b = Math.ceil(((hill.to - FROM) / SPAN) * cols);
+      const mid = Math.round(((hill.bearing - FROM) / SPAN) * cols);
+      const peak = Math.min(...near.slice(a, b));
+      labels.push({
+        text: hill.name,
+        col: Math.round(clamp(mid - hill.name.length / 2, 1, cols - hill.name.length - 1)),
+        row: Math.floor(peak) - 2,
+        x: (mid + 0.5) * cw,
+        y: ((peak + PLAIN * rows) / 2) * ch,
+        reach: ((b - a) / 2) * cw,
+        always: true,
+        lit: 0,
+      });
+    }
+  }
+
+  function draw(now: number) {
+    const calm = still.matches;
+    const t = calm ? 12 : (now - started) / 1000;
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+
+    // Pointer light follows with a short lag so it feels like it has weight.
+    const follow = 1 - Math.exp(-dt * 11);
+    light.x += (light.toX - light.x) * follow;
+    light.y += (light.toY - light.y) * follow;
+    light.power += (light.toPower - light.power) * (1 - Math.exp(-dt * 7));
+
+    lettering.clear();
+    for (const label of labels) {
+      const on = light.toPower > 0 && Math.hypot(light.toX - label.x, light.toY - label.y) < label.reach;
+      label.lit = clamp(label.lit + (calm ? 1 : dt / 0.18) * (on ? 1 : -1));
+      if (!label.always && !label.lit) continue;
+      [...label.text].forEach((glyph, i) =>
+        lettering.set(label.row * cols + label.col + i, { glyph, lit: label.lit, always: label.always }),
+      );
+    }
+
+    const reveal = calm ? 2 : easeOut(clamp(t / 1.9)) * 1.35;
+    const W = cols * cw;
+    const moonX = W * (cols < 90 ? 0.5 : 0.58);
+    const moonY = rows * ch * 0.36;
+    const moonR = Math.min(W * 0.13, rows * ch * 0.17);
+    const moonSide = cycle < 0.5 ? 1 : -1;
+    const terminator = Math.cos(cycle * Math.PI * 2);
+    const reach = 150 * dpr;
+    const plain = Math.round(PLAIN * rows);
+    const avenue = plain + Math.round((rows - plain) * 0.45);
+
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const i = row * cols + col;
+        const px = (col + 0.5) * cw;
+        const py = (row + 0.5) * ch;
+        const grain = hash(col, row);
+
+        let glyph = ' ';
+        let ink = inkIndex.star;
+        let level = 0;
+        let sky = false;
+
+        const n0 = near[col]!;
+        const n1 = near[col + 1]!;
+        const f0 = far[col]!;
+
+        if (row >= plain) {
+          // The city: streetlights packed at the foot of the hills, thinner towards the viewer, and one avenue with traffic.
+          const depth = (row - plain) / Math.max(1, rows - plain);
+          const block = noise(col * 0.09 + 5, row * 0.5);
+          ink = inkIndex.city;
+          if (row === avenue) {
+            const lane = Math.floor(col - t * 5);
+            if (hash(lane, 900) > 0.95) {
+              glyph = '-';
+              level = 0.75;
+            } else if (col % 4 === 0) {
+              glyph = '.';
+              level = 0.4;
+            }
+          } else if (grain < (0.2 + block * 0.5) * (1 - depth) ** 1.3) {
+            const kind = hash(col + 11, row + 29);
+            const flicker = kind > 0.94 ? 0.35 * Math.sin(t * 1.3 + kind * 900) : 0;
+            glyph = kind > 0.86 ? ':' : kind > 0.8 ? "'" : '.';
+            level = (0.34 + kind * 0.5 + flicker) * (1 - depth * 0.6);
+          }
+        } else if (row >= Math.min(Math.floor(n0), Math.floor(n1) + 1)) {
+          if (row <= Math.max(Math.floor(n0), Math.floor(n1))) {
+            glyph = ridgeGlyph(n0, n1);
+            ink = inkIndex.pale;
+            level = 0.8;
+          } else {
+            // Scrub: the noise field slides slowly, which reads as wind.
+            const depth = (row - n0) / Math.max(1, plain - n0);
+            const wind = noise(col * 0.06 - t * 0.55, row * 0.22 + 40);
+            const grass = noise(col * 0.45, row * 0.8) * 0.72 + grain * 0.34 + (wind - 0.5) * 0.55 - depth * 0.3;
+            glyph = HILL_RAMP[Math.floor(clamp(grass, 0, 0.99) * HILL_RAMP.length)]!;
+            ink = inkIndex.hill;
+            level = 0.34 + wind * 0.42 - depth * 0.14;
+          }
+        } else if (row >= Math.floor(f0)) {
+          ink = inkIndex.far;
+          if (row === Math.floor(f0)) {
+            glyph = ridgeGlyph(f0, far[col + 1]!);
+            level = 0.62;
+          } else if (grain > 0.66) {
+            glyph = grain > 0.88 ? ':' : '.';
+            level = 0.42;
+          }
+        } else {
+          sky = true;
+          const dx = px - moonX;
+          const dy = py - moonY;
+          const distance = Math.hypot(dx, dy);
+          if (distance < moonR) {
+            const half = Math.sqrt(moonR * moonR - dy * dy);
+            const lit = dx * moonSide > terminator * half;
+            if (lit) {
+              const crater = noise(col * 0.42 + 8, row * 0.75 + 3);
+              const round = 1 - (distance / moonR) ** 3 * 0.35;
+              glyph = MOON_RAMP[Math.floor(clamp(crater * 0.75 + round * 0.4, 0, 0.99) * MOON_RAMP.length)]!;
+              ink = inkIndex.pale;
+              level = 0.62 + round * 0.38;
+            } else {
+              glyph = distance > moonR - cw * 1.4 ? ':' : grain > 0.74 ? '.' : ' ';
+              level = 0.5;
+            }
+          } else if (distance > moonR * 1.15) {
+            const star = stars.get(i);
+            if (star) {
+              const twinkle = Math.sin(t * (0.5 + grain * 1.6) + grain * 40);
+              glyph = star.magnitude < 1.3 ? '*' : star.magnitude < 2.6 ? '+' : '.';
+              level = clamp(0.95 - star.magnitude * 0.13, 0.36, 1) + twinkle * 0.12;
+              if (star.magnitude < 1.3) ink = inkIndex.pale;
+            }
+          }
+        }
+
+        if (sky) {
+          for (const star of planted) {
+            const age = (now - star.at) / 1000;
+            if (star.col === col && star.row === row) {
+              glyph = age < 0.12 ? '.' : age < 0.24 ? '+' : '*';
+              ink = inkIndex.violet;
+              level = 0.75 + 0.25 * Math.sin(age * 1.7);
+            } else if (!calm && age < 0.6) {
+              const ring = easeOut(age / 0.6) * 5 * ch;
+              const away = Math.hypot((col - star.col) * cw, (row - star.row) * ch);
+              if (Math.abs(away - ring) < ch * 0.45) {
+                glyph = '.';
+                ink = inkIndex.violet;
+                level = 0.9 * (1 - age / 0.6);
+              }
+            }
+          }
+        }
+
+        // The pointer lights a hidden dot grid and tints whatever it touches.
+        if (light.power > 0.02) {
+          const d = Math.hypot(px - light.x, py - light.y) / reach;
+          if (d < 1) {
+            const glow = (1 - d) ** 1.6 * light.power;
+            if (glyph === ' ') {
+              if (col % 2 === 0 && glow > 0.03) {
+                glyph = '.';
+                ink = inkIndex.violet;
+                level = 0.25 + glow * 0.9;
+              }
+            } else {
+              if (glow > 0.16) ink = inkIndex.violet;
+              level += glow * 0.6;
+            }
+          }
+        }
+
+        const letter = lettering.get(i);
+        if (letter) {
+          glyph = letter.glyph;
+          ink = letter.lit > 0.4 ? inkIndex.violet : inkIndex.hill;
+          level = letter.always ? 0.8 + letter.lit * 0.2 : letter.lit;
+        }
+
+        // First load: the scene is typed in from left to right, with a violet edge.
+        if (reveal < 1.35) {
+          const gate = (col / cols) * 0.85 + grain * 0.4;
+          if (gate > reveal) {
+            glyph = ' ';
+          } else if (gate > reveal - 0.05 && glyph !== ' ') {
+            ink = inkIndex.violet;
+            level = 1;
+          }
+        }
+
+        const shade = glyph === ' ' ? 0 : Math.round(clamp(level) * LEVELS);
+        const key = shade === 0 ? 0 : (glyph.charCodeAt(0) << 8) | (ink << 4) | shade;
+        if (painted[i] === key) continue;
+        painted[i] = key;
+        ctx!.clearRect(col * cw, row * ch, cw, ch);
+        if (key) {
+          ctx!.fillStyle = SHADES[ink]![shade]!;
+          ctx!.fillText(glyph, px, py);
+        }
+      }
+    }
+  }
+
+  function loop(now: number) {
+    frame = requestAnimationFrame(loop);
+    if (now - last < 30) return;
+    draw(now);
+  }
+
+  /** Runs the loop only while the scene is on screen; with reduced motion it paints once per change. */
+  function refresh() {
+    cancelAnimationFrame(frame);
+    if (!visible || document.hidden) return;
+    if (still.matches) draw(performance.now());
+    else frame = requestAnimationFrame(loop);
+  }
+
+  const toCanvas = (event: PointerEvent | MouseEvent) => {
+    const box = canvas.getBoundingClientRect();
+    return { x: (event.clientX - box.left) * dpr, y: (event.clientY - box.top) * dpr };
+  };
+
+  host.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse' || still.matches) return;
+    const at = toCanvas(event);
+    light.toX = at.x;
+    light.toY = at.y;
+    if (light.toPower === 0 && light.power < 0.05) {
+      light.x = at.x;
+      light.y = at.y;
+    }
+    light.toPower = 1;
+  });
+  host.addEventListener('pointerleave', () => (light.toPower = 0));
+
+  host.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a, button')) return;
+    const at = toCanvas(event);
+    const col = Math.floor(at.x / cw);
+    const row = Math.floor(at.y / ch);
+    if (row >= Math.floor(Math.min(near[col] ?? 0, far[col] ?? 0))) return;
+    planted.push({ col, row, at: performance.now() });
+    if (planted.length > 24) planted.shift();
+    if (still.matches) refresh();
+  });
+
+  new IntersectionObserver(([entry]) => {
+    visible = entry?.isIntersecting ?? true;
+    refresh();
+  }).observe(host);
+  new ResizeObserver(() => {
+    layout();
+    draw(performance.now());
+  }).observe(host);
+  document.addEventListener('visibilitychange', refresh);
+  still.addEventListener('change', refresh);
+
+  layout();
+  refresh();
+}

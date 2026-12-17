@@ -1,0 +1,4 @@
+Copyright 2015-2026, Renzhi Li (aka. Belleve Invis, belleve@typeof.net).
+Copyright 2025, Ahmed Hatem (https://github.com/ahatem).
+Copyright 2026, Anomaly.
+

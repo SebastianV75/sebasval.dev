@@ -1,0 +1,135 @@
+import type { art } from './art';
+
+export type Lang = 'en' | 'es';
+
+interface Link {
+  url: string;
+  label: Record<Lang, string>;
+}
+interface Project {
+  id: keyof typeof art;
+  name: string;
+  text: Record<Lang, string>;
+  /** What the drawing shows, for people who cannot see it. */
+  piece: Record<Lang, string>;
+  links: Link[];
+}
+
+const github = 'https://github.com/SebastianV75';
+const open = (url: string): Link => ({ url, label: { en: 'open', es: 'abrir' } });
+const code = (repo: string): Link => ({ url: `${github}/${repo}`, label: { en: 'code', es: 'código' } });
+
+export const projects: Project[] = [
+  {
+    id: 'ecotienda',
+    name: 'EcoTienda',
+    text: {
+      en: 'A solar panel company runs its work on this: quotes, site visits and the paperwork for each installation, wiring diagram included. I build it with a team, for a real client.',
+      es: 'Aquí lleva su trabajo una empresa de paneles solares: cotizaciones, visitas y el papeleo de cada instalación, con todo y diagrama unifilar. La hago en equipo, para un cliente real.',
+    },
+    piece: {
+      en: 'Wiring diagram of eight solar panels connected to the grid',
+      es: 'Diagrama unifilar de ocho paneles solares conectados a la red de CFE',
+    },
+    links: [open('https://gestion.ecotienda.mx'), code('EcoTienda')],
+  },
+  {
+    id: 'coti',
+    name: 'Coti',
+    text: {
+      en: 'We made it at the Deskathon in Guadalajara. A painter or a plumber sends a photo and a voice note about the job, and gets back a quote ready for WhatsApp. We came 6th out of 207 teams.',
+      es: 'La hicimos en el Deskathon, en Guadalajara. Un pintor o un plomero manda una foto y un audio contando el trabajo, y le regresa la cotización lista para WhatsApp. Quedamos en 6.º de 207 equipos.',
+    },
+    piece: { en: 'Quote for painting a house, total 29,823.60 pesos', es: 'Cotización para pintar una casa, total de $29,823.60' },
+    links: [open('https://coti.sebasval.dev'), code('coti')],
+  },
+  {
+    id: 'verbatim',
+    name: 'Verbatim',
+    text: {
+      en: 'It reads a pile of legal PDFs and fills in the form a lawyer has to sign. The code looks up every quote on its page, and if it isn’t there, the answer gets flagged. I made this one alone, for a hackathon.',
+      es: 'Lee un expediente en PDF y llena el formato que un abogado tiene que firmar. El código busca cada cita en su página y, si no está, marca el dato. Esta la hice solo, para un hackathon.',
+    },
+    piece: {
+      en: 'Clause from a deed with the quoted sentence marked and checked',
+      es: 'Cláusula de un acta con la cita marcada y verificada',
+    },
+    links: [open('https://verbatim-app-ten.vercel.app'), code('verbatim')],
+  },
+  {
+    id: 'compuerta',
+    name: 'Compuerta',
+    text: {
+      en: 'Two of us wrote a circuit simulator so we wouldn’t have to use Multisim in class. The teacher couldn’t take the .exe because Windows called it a virus, so we handed in the whole thing as one HTML file.',
+      es: 'Entre dos hicimos un simulador de circuitos para no usar Multisim en la clase. El profe no aceptó el .exe porque Windows lo marcaba como virus, así que lo entregamos completo en un solo archivo HTML.',
+    },
+    piece: {
+      en: 'Registers of the 4-bit CPU after each step of its test program',
+      es: 'Registros de la CPU de 4 bits después de cada paso de su prueba',
+    },
+    links: [],
+  },
+  {
+    id: 'hushnote',
+    name: 'hushnote',
+    text: {
+      en: 'It listens to a meeting and leaves the notes in a Markdown file. Everything runs on your computer and nothing goes to the internet. Written in Rust, for Linux.',
+      es: 'Escucha la junta y deja las notas en un archivo Markdown. Todo corre en tu computadora y nada sale a internet. Está escrito en Rust, para Linux.',
+    },
+    piece: { en: 'Markdown notes with decisions and action items', es: 'Notas en Markdown con decisiones y pendientes' },
+    links: [
+      { url: `${github}/hushnote/releases/latest`, label: { en: 'download', es: 'descargar' } },
+      code('hushnote'),
+    ],
+  },
+];
+
+export const links = {
+  github,
+  x: 'https://x.com/7suuba',
+  email: 'sebasvalop0220@gmail.com',
+  unraw: 'https://unraw-web.vercel.app',
+  meet2do: 'https://meet2dos.netlify.app',
+};
+
+export const copy = {
+  en: {
+    title: 'Sebastián Valenzuela',
+    description: 'Software developer in Chihuahua, Mexico. I make things with code and AI.',
+    intro: 'I make things with code and AI. Sometimes they even work.',
+    status:
+      'I’m studying systems engineering in Chihuahua, Mexico, and looking for an internship: mornings, on site or remote.',
+    projects: 'Projects',
+    also: 'I also worked on',
+    unraw: ', which sorts loose notes, and',
+    meet2do: ', which came 4th at Innovathon.',
+    cv: 'CV',
+    cvUrl: '/cv/sebastian-valenzuela-cv-en.pdf',
+    other: 'Español',
+    otherLang: 'es',
+    otherUrl: '/es/',
+    copy: 'copy',
+    copied: 'copied',
+    copyLabel: 'Copy email address',
+    view: 'The hills are Chihuahua’s, seen from downtown. The stars are where they’ll be tonight at nine, and the moon is in today’s phase.',
+  },
+  es: {
+    title: 'Sebastián Valenzuela',
+    description: 'Desarrollador de software en Chihuahua, México. Hago cosas con código e IA.',
+    intro: 'Hago cosas con código e IA. A veces hasta funcionan.',
+    status: 'Estudio Ingeniería en Sistemas en Chihuahua y busco prácticas: por las mañanas, presenciales o remotas.',
+    projects: 'Proyectos',
+    also: 'También trabajé en',
+    unraw: ', que ordena notas sueltas, y en',
+    meet2do: ', que quedó en 4.º lugar en Innovathon.',
+    cv: 'CV',
+    cvUrl: '/cv/sebastian-valenzuela-cv-es.pdf',
+    other: 'English',
+    otherLang: 'en',
+    otherUrl: '/',
+    copy: 'copiar',
+    copied: 'copiado',
+    copyLabel: 'Copiar correo',
+    view: 'Los cerros son los de Chihuahua, vistos desde el centro. Las estrellas están donde van a estar hoy a las nueve de la noche, y la luna va en la fase de hoy.',
+  },
+} satisfies Record<Lang, Record<string, string>>;
