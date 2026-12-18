@@ -1,0 +1,126 @@
+---
+import { copy, type Lang } from '../content';
+import Base from './Base.astro';
+import Mark from './Mark.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = copy[lang];
+const root = lang === 'es' ? '/es/' : '/';
+const paths = { en: '/uses/', es: '/es/uses/' };
+
+const text = {
+  en: {
+    lead: 'What I use every day to make what’s on this site.',
+    parts: [
+      {
+        title: 'System',
+        body: 'Linux with Omarchy, which comes with Hyprland: windows arrange themselves and almost everything is done from the keyboard. The terminal is Ghostty, set in OpenMono, the same typeface as this page.',
+      },
+      {
+        title: 'AI',
+        body: 'I barely open an editor. I write what I want in T3 Code, which hands the work to Claude Code and Codex, and I review what they do. To type less, I dictate with Superwhisper.',
+      },
+      { title: 'Notes', body: 'What I learn and what’s left to do goes into Obsidian.' },
+      {
+        title: 'This site',
+        body: 'It’s made with Astro and sends no framework to the browser. It runs on my own server with Coolify, in a container with Caddy, behind Cloudflare. Every push to main publishes it.',
+      },
+    ],
+  },
+  es: {
+    lead: 'Lo que uso todos los días para hacer lo que hay en esta página.',
+    parts: [
+      {
+        title: 'Sistema',
+        body: 'Linux con Omarchy, que trae Hyprland: las ventanas se acomodan solas y casi todo se hace con el teclado. La terminal es Ghostty, con OpenMono, la misma letra de esta página.',
+      },
+      {
+        title: 'IA',
+        body: 'Casi no abro un editor. Escribo lo que quiero en T3 Code, que reparte el trabajo entre Claude Code y Codex, y reviso lo que hacen. Para escribir menos, le dicto con Superwhisper.',
+      },
+      { title: 'Notas', body: 'Lo que aprendo y lo que falta lo apunto en Obsidian.' },
+      {
+        title: 'Este sitio',
+        body: 'Está hecho con Astro y no manda ningún framework al navegador. Corre en un servidor mío con Coolify, en un contenedor con Caddy, detrás de Cloudflare. Cada push a main lo publica.',
+      },
+    ],
+  },
+}[lang];
+---
+
+<Base
+  lang={lang}
+  title={`${t.uses} · Sebastián Valenzuela`}
+  description={text.lead}
+  paths={paths}
+  image={`/og/${lang}.png?v=2`}
+  imageAlt={t.imageAlt}
+>
+  <nav class="wrap">
+    <a class="home" href={root} aria-label={t.home}><Mark /></a>
+    <a class="link" href={paths[lang === 'es' ? 'en' : 'es']} hreflang={t.otherLang} lang={t.otherLang}>{t.other}</a>
+  </nav>
+
+  <main class="wrap">
+    <h1>{t.uses}</h1>
+    <p class="lead">{text.lead}</p>
+    {
+      text.parts.map((part) => (
+        <section>
+          <h2>{part.title}</h2>
+          <p>{part.body}</p>
+        </section>
+      ))
+    }
+  </main>
+
+  <footer class="wrap">
+    <a class="link quiet" href={root}>{t.home}</a>
+  </footer>
+</Base>
+
+<style>
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 1rem;
+    font-size: 0.9375rem;
+  }
+  main {
+    padding-top: clamp(2.5rem, 8svh, 5rem);
+  }
+  h1 {
+    font: 700 clamp(2.5rem, 1.6rem + 3.6vw, 4rem) / 1 'OpenMono Narrow', OpenMono, monospace;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .lead {
+    max-width: 66ch;
+    margin-top: 1rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+    text-wrap: pretty;
+  }
+  section {
+    max-width: 66ch;
+    margin-top: 3rem;
+  }
+  h2 {
+    font: 700 1.75rem / 1.15 'OpenMono Narrow', OpenMono, monospace;
+    letter-spacing: -0.01em;
+  }
+  h2 + p {
+    margin-top: 0.75rem;
+    text-wrap: pretty;
+  }
+  footer {
+    padding-block: clamp(3.5rem, 10svh, 6rem) 2.5rem;
+  }
+  :is(nav, footer) .link {
+    padding-block: 0.25rem;
+  }
+</style>

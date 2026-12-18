@@ -1,5 +1,5 @@
 ---
-import { copy, links, projects, type Lang } from '../content';
+import { copy, links, nowWritten, projects, type Lang } from '../content';
 import Art from './Art.astro';
 import Base from './Base.astro';
 import Mark from './Mark.astro';
@@ -10,6 +10,7 @@ interface Props {
 const { lang } = Astro.props;
 const t = copy[lang];
 const root = lang === 'es' ? '/es/' : '/';
+const nowMonth = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(nowWritten));
 ---
 
 <Base
@@ -33,7 +34,7 @@ const root = lang === 'es' ? '/es/' : '/';
         <h1>Sebastián Valenzuela</h1>
         <p class="lead">{t.intro}</p>
         <p class="quiet">{t.status}</p>
-        <p class="quiet">{t.now}</p>
+        <p class="quiet" data-now={nowWritten}>{t.nowIn} <time datetime={nowWritten}>{nowMonth}</time>: {t.now}</p>
       </div>
 
       <section aria-label={t.projects}>
@@ -77,6 +78,7 @@ const root = lang === 'es' ? '/es/' : '/';
         </span>
         <a class="link" href={links.github}>GitHub</a>
         <a class="link" href={links.x}>X</a>
+        <a class="link" href={t.usesUrl}>{t.uses}</a>
         <a class="link" href={t.cvUrl}>{t.cv}</a>
       </div>
       <p class="quiet">{t.view} <span data-clock hidden>{t.clock} <time></time>.</span></p>
@@ -84,6 +86,9 @@ const root = lang === 'es' ? '/es/' : '/';
 
     <script>
       import { startSky } from '../scripts/sky';
+
+      const now = document.querySelector<HTMLElement>('[data-now]')!;
+      if (Date.now() - Date.parse(now.dataset.now!) > 90 * 86_400_000) now.hidden = true;
 
       const host = document.querySelector<HTMLElement>('[data-sky]')!;
       const canvas = host.querySelector('canvas')!;

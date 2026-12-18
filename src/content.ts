@@ -26,14 +26,15 @@ export const projects: Project[] = [
     id: 'ecotienda',
     name: 'EcoTienda',
     text: {
-      en: 'A solar panel company runs its work on this: quotes, site visits and the paperwork for each installation, wiring diagram included. I build it with a team, for a real client.',
-      es: 'Aquí lleva su trabajo una empresa de paneles solares: cotizaciones, visitas y el papeleo de cada instalación, con todo y diagrama unifilar. La hago en equipo, para un cliente real.',
+      en: 'A solar panel company runs its work on this: quotes, site visits and the paperwork for each installation, wiring diagram included. I build it with a teammate, and 10 to 15 people use it every day.',
+      es: 'Aquí lleva su trabajo una empresa de paneles solares: cotizaciones, visitas y el papeleo de cada instalación, con todo y diagrama unifilar. La hago con un compañero y la usan a diario de 10 a 15 personas.',
     },
     piece: {
       en: 'Wiring diagram of eight solar panels connected to the grid',
       es: 'Diagrama unifilar de ocho paneles solares conectados a la red de CFE',
     },
     links: [open('https://gestion.ecotienda.mx'), code('EcoTienda')],
+    story: true,
   },
   {
     id: 'coti',
@@ -64,14 +65,15 @@ export const projects: Project[] = [
     id: 'hushnote',
     name: 'hushnote',
     text: {
-      en: 'It listens to a meeting and leaves the notes in a Markdown file. Everything runs on your computer and nothing goes to the internet. Written in Rust, for Linux.',
-      es: 'Escucha la junta y deja las notas en un archivo Markdown. Todo corre en tu computadora y nada sale a internet. Está escrito en Rust, para Linux.',
+      en: 'It listens to a meeting and leaves the notes in a Markdown file. The audio and the notes stay on your computer. Written in Rust, for Linux.',
+      es: 'Escucha la junta y deja las notas en un archivo Markdown. El audio y las notas no salen de tu computadora. Está escrito en Rust, para Linux.',
     },
     piece: { en: 'Markdown notes with decisions and action items', es: 'Notas en Markdown con decisiones y pendientes' },
     links: [
       { url: `${github}/hushnote/releases/latest`, label: { en: 'download', es: 'descargar' } },
       code('hushnote'),
     ],
+    story: true,
   },
 ];
 
@@ -83,6 +85,12 @@ export const links = {
   meet2do: 'https://meet2dos.netlify.app',
 };
 
+/**
+ * The day the "now" line was last written. The month shown comes from here,
+ * and after 90 days the line hides itself so it never says something old.
+ */
+export const nowWritten = '2026-12-17';
+
 export const copy = {
   en: {
     title: 'Sebastián Valenzuela',
@@ -90,7 +98,8 @@ export const copy = {
     imageAlt: 'The hills of Chihuahua under the moon, drawn with characters, above the name Sebastián Valenzuela',
     intro: 'I like making things someone uses the next day.',
     status: 'I’m studying systems engineering in Chihuahua, Mexico.',
-    now: 'Now, in December 2026: I’m still building Coti. Each business now has its own account; next is paying the deposit online.',
+    nowIn: 'Now, in',
+    now: 'I’m still building Coti. Each business now has its own account; next is paying the deposit online.',
     projects: 'Projects',
     story: 'how it was made',
     home: 'Home',
@@ -100,6 +109,8 @@ export const copy = {
     meet2do: ', which came 4th at Innovathon.',
     cv: 'CV',
     cvUrl: '/cv/sebastian-valenzuela-cv-en.pdf',
+    uses: 'What I work with',
+    usesUrl: '/uses/',
     other: 'Español',
     otherLang: 'es',
     otherUrl: '/es/',
@@ -115,7 +126,8 @@ export const copy = {
     imageAlt: 'Los cerros de Chihuahua bajo la luna, dibujados con caracteres, sobre el nombre Sebastián Valenzuela',
     intro: 'Me gusta hacer cosas que alguien usa al día siguiente.',
     status: 'Estudio Ingeniería en Sistemas en Chihuahua.',
-    now: 'Ahora, en diciembre de 2026: sigo con Coti. Ya hay una cuenta para cada negocio y lo que sigue es que el anticipo se pague en línea.',
+    nowIn: 'Ahora, en',
+    now: 'sigo con Coti. Ya hay una cuenta para cada negocio y lo que sigue es que el anticipo se pague en línea.',
     projects: 'Proyectos',
     story: 'cómo se hizo',
     home: 'Inicio',
@@ -125,6 +137,8 @@ export const copy = {
     meet2do: ', que quedó en 4.º lugar en Innovathon.',
     cv: 'CV',
     cvUrl: '/cv/sebastian-valenzuela-cv-es.pdf',
+    uses: 'Con qué trabajo',
+    usesUrl: '/es/uses/',
     other: 'English',
     otherLang: 'en',
     otherUrl: '/',
