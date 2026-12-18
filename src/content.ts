@@ -86,11 +86,10 @@ export const links = {
 export const copy = {
   en: {
     title: 'Sebastián Valenzuela',
-    description: 'Software developer in Chihuahua, Mexico. I make things with code and AI.',
+    description: 'Software developer in Chihuahua, Mexico. I like making things someone uses the next day.',
     imageAlt: 'The hills of Chihuahua under the moon, drawn with characters, above the name Sebastián Valenzuela',
-    intro: 'I make things with code and AI. Sometimes they even work.',
-    status:
-      'I’m studying systems engineering in Chihuahua, Mexico, and looking for an internship: mornings, on site or remote.',
+    intro: 'I like making things someone uses the next day.',
+    status: 'I’m studying systems engineering in Chihuahua, Mexico.',
     now: 'Now, in December 2026: I’m still building Coti. Each business now has its own account; next is paying the deposit online.',
     projects: 'Projects',
     story: 'how it was made',
@@ -112,10 +111,10 @@ export const copy = {
   },
   es: {
     title: 'Sebastián Valenzuela',
-    description: 'Desarrollador de software en Chihuahua, México. Hago cosas con código e IA.',
+    description: 'Desarrollador de software en Chihuahua, México. Me gusta hacer cosas que alguien usa al día siguiente.',
     imageAlt: 'Los cerros de Chihuahua bajo la luna, dibujados con caracteres, sobre el nombre Sebastián Valenzuela',
-    intro: 'Hago cosas con código e IA. A veces hasta funcionan.',
-    status: 'Estudio Ingeniería en Sistemas en Chihuahua y busco prácticas: por las mañanas, presenciales o remotas.',
+    intro: 'Me gusta hacer cosas que alguien usa al día siguiente.',
+    status: 'Estudio Ingeniería en Sistemas en Chihuahua.',
     now: 'Ahora, en diciembre de 2026: sigo con Coti. Ya hay una cuenta para cada negocio y lo que sigue es que el anticipo se pague en línea.',
     projects: 'Proyectos',
     story: 'cómo se hizo',

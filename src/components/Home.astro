@@ -24,7 +24,6 @@ const root = lang === 'es' ? '/es/' : '/';
       <canvas aria-hidden="true"></canvas>
       <nav class="wrap">
         <div class="mark"><Mark /></div>
-        <a class="link" href={t.cvUrl}>{t.cv}</a>
         <a class="link" href={t.otherUrl} hreflang={t.otherLang} lang={t.otherLang}>{t.other}</a>
       </nav>
     </header>
@@ -78,6 +77,7 @@ const root = lang === 'es' ? '/es/' : '/';
         </span>
         <a class="link" href={links.github}>GitHub</a>
         <a class="link" href={links.x}>X</a>
+        <a class="link" href={t.cvUrl}>{t.cv}</a>
       </div>
       <p class="quiet">{t.view} <span data-clock hidden>{t.clock} <time></time>.</span></p>
     </footer>
