@@ -10,8 +10,10 @@ interface Props {
   paths: Record<Lang, string>;
   image: string;
   imageAlt: string;
+  /** schema.org description of the page. */
+  schema?: object;
 }
-const { lang, title, description, paths, image, imageAlt } = Astro.props;
+const { lang, title, description, paths, image, imageAlt, schema } = Astro.props;
 const canonical = new URL(paths[lang], Astro.site);
 ---
 
@@ -26,6 +28,7 @@ const canonical = new URL(paths[lang], Astro.site);
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="en" href={new URL(paths.en, Astro.site)} />
     <link rel="alternate" hreflang="es" href={new URL(paths.es, Astro.site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL(paths.en, Astro.site)} />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -33,6 +36,9 @@ const canonical = new URL(paths[lang], Astro.site);
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sebastián Valenzuela" />
+    <meta property="og:locale" content={lang === 'es' ? 'es_MX' : 'en_US'} />
+    <meta property="og:locale:alternate" content={lang === 'es' ? 'en_US' : 'es_MX'} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(image, Astro.site)} />
     <meta property="og:image:type" content="image/png" />
@@ -40,6 +46,7 @@ const canonical = new URL(paths[lang], Astro.site);
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={imageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
+    {schema && <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', ...schema })} />}
   </head>
   <body>
     <slot />

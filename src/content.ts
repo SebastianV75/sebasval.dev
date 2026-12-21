@@ -93,7 +93,7 @@ export const nowWritten = '2026-12-17';
 
 export const copy = {
   en: {
-    title: 'Sebastián Valenzuela',
+    title: 'Sebastián Valenzuela · Software developer in Chihuahua',
     description: 'Software developer in Chihuahua, Mexico. I like making things someone uses the next day.',
     imageAlt: 'The hills of Chihuahua under the moon, drawn with characters, above the name Sebastián Valenzuela',
     intro: 'I like making things someone uses the next day.',
@@ -121,7 +121,7 @@ export const copy = {
     clock: 'Local time there:',
   },
   es: {
-    title: 'Sebastián Valenzuela',
+    title: 'Sebastián Valenzuela · Desarrollador de software en Chihuahua',
     description: 'Desarrollador de software en Chihuahua, México. Me gusta hacer cosas que alguien usa al día siguiente.',
     imageAlt: 'Los cerros de Chihuahua bajo la luna, dibujados con caracteres, sobre el nombre Sebastián Valenzuela',
     intro: 'Me gusta hacer cosas que alguien usa al día siguiente.',

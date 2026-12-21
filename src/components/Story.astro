@@ -20,15 +20,26 @@ const project = withStory[at]!;
 const next = withStory[(at + 1) % withStory.length]!;
 const paths = { en: `/${id}/`, es: `/es/${id}/` };
 const { Content } = await render(story);
+const image = `/og/${id}-${lang}.png`;
+const schema = {
+  '@type': 'Article',
+  headline: `${project.name}: ${t.story}`,
+  description: story.data.lead,
+  image: new URL(image, Astro.site),
+  url: new URL(paths[lang], Astro.site),
+  inLanguage: lang,
+  author: { '@type': 'Person', '@id': new URL('/#me', Astro.site), name: 'Sebastián Valenzuela', url: new URL('/', Astro.site) },
+};
 ---
 
 <Base
   lang={lang}
-  title={`${project.name} · Sebastián Valenzuela`}
+  title={`${project.name}: ${t.story} · Sebastián Valenzuela`}
   description={story.data.lead}
   paths={paths}
-  image={`/og/${id}-${lang}.png`}
+  image={image}
   imageAlt={project.piece[lang]}
+  schema={schema}
 >
   <nav class="wrap">
     <a class="home" href={root} aria-label={t.home}><Mark /></a>
