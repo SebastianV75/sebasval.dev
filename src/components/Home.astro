@@ -11,6 +11,24 @@ const { lang } = Astro.props;
 const t = copy[lang];
 const root = lang === 'es' ? '/es/' : '/';
 const nowMonth = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(nowWritten));
+const schema = {
+  '@graph': [
+    { '@type': 'WebSite', name: 'Sebastián Valenzuela', url: new URL('/', Astro.site), inLanguage: ['en', 'es'] },
+    {
+      '@type': 'ProfilePage',
+      url: new URL(root, Astro.site),
+      inLanguage: lang,
+      mainEntity: {
+        '@type': 'Person',
+        '@id': new URL('/#me', Astro.site),
+        name: 'Sebastián Valenzuela',
+        description: t.description,
+        url: new URL('/', Astro.site),
+        sameAs: [links.github, links.x],
+      },
+    },
+  ],
+};
 ---
 
 <Base
@@ -20,6 +38,7 @@ const nowMonth = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric',
   paths={{ en: '/', es: '/es/' }}
   image={`/og/${lang}.png?v=2`}
   imageAlt={t.imageAlt}
+  schema={schema}
 >
     <header class="sky" data-sky>
       <canvas aria-hidden="true"></canvas>

@@ -22,6 +22,8 @@
   --paper: #e6eadf;
   --moss: #98a293;
   --line: #3a4238;
+  /* 3:1 or more on --night, so links are visible without hovering. */
+  --underline: #6b7667;
   --violet: #b48cf2;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -68,7 +70,7 @@ a {
 }
 
 .link {
-  text-decoration: underline 1px var(--line);
+  text-decoration: underline 1px var(--underline);
   text-underline-offset: 0.3em;
   transition: text-decoration-color 160ms ease;
 }
