@@ -1,29 +1,31 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
-import { copy, projects, type Lang } from '../content';
+import { copy, projectPath, projects, type Kind, type Lang } from '../content';
 import Art from './Art.astro';
 import Base from './Base.astro';
 import Mark from './Mark.astro';
 
 interface Props {
   lang: Lang;
-  story: CollectionEntry<'stories'>;
+  story: CollectionEntry<'stories'> | CollectionEntry<'cases'>;
 }
 const { lang, story } = Astro.props;
 const t = copy[lang];
 const root = lang === 'es' ? '/es/' : '/';
+const kind: Kind = story.collection === 'cases' ? 'case' : 'story';
+const otherKind: Kind = kind === 'case' ? 'story' : 'case';
 const id = story.id.split('/')[1]!;
 
-const withStory = projects.filter((p) => p.story);
-const at = withStory.findIndex((p) => p.id === id);
-const project = withStory[at]!;
-const next = withStory[(at + 1) % withStory.length]!;
-const paths = { en: `/${id}/`, es: `/es/${id}/` };
+const withPage = projects.filter((p) => p[kind]);
+const at = withPage.findIndex((p) => p.id === id);
+const project = withPage[at]!;
+const next = withPage[(at + 1) % withPage.length]!;
+const paths = { en: projectPath('en', id, kind), es: projectPath('es', id, kind) };
 const { Content } = await render(story);
 const image = `/og/${id}-${lang}.png`;
 const schema = {
   '@type': 'Article',
-  headline: `${project.name}: ${t.story}`,
+  headline: `${project.name}: ${t[kind]}`,
   description: story.data.lead,
   image: new URL(image, Astro.site),
   url: new URL(paths[lang], Astro.site),
@@ -34,7 +36,7 @@ const schema = {
 
 <Base
   lang={lang}
-  title={`${project.name}: ${t.story} · Sebastián Valenzuela`}
+  title={`${project.name}: ${t[kind]} · Sebastián Valenzuela`}
   description={story.data.lead}
   paths={paths}
   image={image}
@@ -53,6 +55,9 @@ const schema = {
         <p class="lead">{story.data.lead}</p>
         <p class="quiet">{story.data.facts}</p>
         <p class="links">
+          {project[otherKind] && (
+            <a class="link" href={projectPath(lang, id, otherKind)} aria-label={`${project.name}: ${t[otherKind]}`}>{t[otherKind]}</a>
+          )}
           {project.links.map((l) => <a class="link" href={l.url} aria-label={`${project.name}: ${l.label[lang]}`}>{l.label[lang]}</a>)}
         </p>
       </div>
@@ -63,7 +68,7 @@ const schema = {
   </main>
 
   <footer class="wrap">
-    <p>{t.next} <a class="link" href={`${root}${next.id}/`}>{next.name}</a></p>
+    <p>{t.next} <a class="link" href={projectPath(lang, next.id, kind)}>{next.name}</a></p>
     <a class="link quiet" href={root}>{t.home}</a>
   </footer>
 </Base>
@@ -104,7 +109,8 @@ const schema = {
   }
   .links {
     display: flex;
-    gap: 1.25rem;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
     margin-top: 0.75rem;
     color: var(--moss);
   }
@@ -149,6 +155,10 @@ const schema = {
   }
   .prose :global(li + li) {
     margin-top: 0.75rem;
+  }
+  /* 500 is the heaviest weight of OpenMono; bold would be faked. */
+  .prose :global(strong) {
+    font-weight: 500;
   }
   .prose :global(pre) {
     margin-top: 1.25rem;

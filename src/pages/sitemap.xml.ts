@@ -1,9 +1,13 @@
 import type { APIRoute } from 'astro';
-import { projects } from '../content';
+import { projectPath, projects, type Lang } from '../content';
 
 export const GET: APIRoute = ({ site }) => {
-  const pages = ['', 'uses/', ...projects.filter((p) => p.story).map((p) => `${p.id}/`)];
-  const urls = pages.flatMap((page) => [`/${page}`, `/es/${page}`]);
+  const urls = [
+    ...['/', '/uses/'].flatMap((page) => [page, `/es${page}`]),
+    ...(['story', 'case'] as const).flatMap((kind) =>
+      projects.filter((p) => p[kind]).flatMap((p) => (['en', 'es'] satisfies Lang[]).map((lang) => projectPath(lang, p.id, kind))),
+    ),
+  ];
   const body = urls.map((url) => `  <url><loc>${new URL(url, site)}</loc></url>`).join('\n');
   return new Response(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`,

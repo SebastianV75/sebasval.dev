@@ -1,5 +1,5 @@
 ---
-import { copy, links, nowWritten, projects, type Lang } from '../content';
+import { copy, links, nowWritten, projectPath, projects, type Lang } from '../content';
 import Art from './Art.astro';
 import Base from './Base.astro';
 import Mark from './Mark.astro';
@@ -64,11 +64,11 @@ const schema = {
                 <h2>{p.name}</h2>
                 <p>{p.text[lang]}</p>
                 <p class="links">
-                  {p.story && (
-                    <a class="link" href={`${root}${p.id}/`} aria-label={`${p.name}: ${t.story}`}>
-                      {t.story}
+                  {(['case', 'story'] as const).map((kind) => p[kind] && (
+                    <a class="link" href={projectPath(lang, p.id, kind)} aria-label={`${p.name}: ${t[kind]}`}>
+                      {t[kind]}
                     </a>
-                  )}
+                  ))}
                   {p.links.map((l) => (
                     <a class="link" href={l.url} aria-label={`${p.name}: ${l.label[lang]}`}>
                       {l.label[lang]}
@@ -219,7 +219,8 @@ const schema = {
   }
   .links {
     display: flex;
-    gap: 1.25rem;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
     margin-top: 0.75rem;
     color: var(--moss);
   }
