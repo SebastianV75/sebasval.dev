@@ -15,6 +15,8 @@ interface Project {
   links: Link[];
   /** Has its own page, written in src/stories. */
   story?: boolean;
+  /** Has a case study, written in src/cases. */
+  case?: boolean;
 }
 
 const github = 'https://github.com/SebastianV75';
@@ -35,6 +37,7 @@ export const projects: Project[] = [
     },
     links: [open('https://gestion.ecotienda.mx'), code('EcoTienda')],
     story: true,
+    case: true,
   },
   {
     id: 'coti',
@@ -46,6 +49,7 @@ export const projects: Project[] = [
     piece: { en: 'Quote for painting a house, total 29,823.60 pesos', es: 'Cotización para pintar una casa, total de $29,823.60' },
     links: [open('https://coti.sebasval.dev'), code('coti')],
     story: true,
+    case: true,
   },
   {
     id: 'verbatim',
@@ -102,6 +106,7 @@ export const copy = {
     now: 'I’m still building Coti. Each business now has its own account; next is paying the deposit online.',
     projects: 'Projects',
     story: 'how it was made',
+    case: 'case study',
     home: 'Home',
     next: 'Next:',
     also: 'I also worked on',
@@ -130,6 +135,7 @@ export const copy = {
     now: 'sigo con Coti. Ya hay una cuenta para cada negocio y lo que sigue es que el anticipo se pague en línea.',
     projects: 'Proyectos',
     story: 'cómo se hizo',
+    case: 'caso de estudio',
     home: 'Inicio',
     next: 'Sigue:',
     also: 'También trabajé en',
@@ -149,3 +155,9 @@ export const copy = {
     clock: 'Hora de allá:',
   },
 } satisfies Record<Lang, Record<string, string>>;
+
+export type Kind = 'story' | 'case';
+
+/** Path of a project's page, the same in both languages after the /es prefix. */
+export const projectPath = (lang: Lang, id: string, kind: Kind) =>
+  `${lang === 'es' ? '/es' : ''}/${id}/${kind === 'case' ? 'case-study/' : ''}`;
