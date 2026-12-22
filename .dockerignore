@@ -4,3 +4,6 @@ dist
 .git
 .env*
 .claude
+.github
+playwright-report
+test-results

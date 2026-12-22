@@ -6,13 +6,17 @@
   "scripts": {
     "dev": "astro dev --port 4330",
     "build": "astro check && astro build",
-    "preview": "astro preview --port 4330"
+    "preview": "astro preview --port 4330",
+    "test": "playwright test"
   },
   "dependencies": {
     "astro": "^7.5.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
     "typescript": "^5.9.3"
   }
 }
