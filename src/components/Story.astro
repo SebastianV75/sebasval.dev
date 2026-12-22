@@ -22,7 +22,7 @@ const project = withPage[at]!;
 const next = withPage[(at + 1) % withPage.length]!;
 const paths = { en: projectPath('en', id, kind), es: projectPath('es', id, kind) };
 const { Content } = await render(story);
-const image = `/og/${id}-${lang}.png`;
+const image = `/og/${id}${kind === 'case' ? '-case' : ''}-${lang}.png`;
 const schema = {
   '@type': 'Article',
   headline: `${project.name}: ${t[kind]}`,
@@ -41,6 +41,7 @@ const schema = {
   paths={paths}
   image={image}
   imageAlt={project.piece[lang]}
+  type="article"
   schema={schema}
 >
   <nav class="wrap">
@@ -51,14 +52,14 @@ const schema = {
   <main class="wrap">
     <header>
       <div>
-        <h1>{project.name}</h1>
+        <h1 class="title">{project.name}</h1>
         <p class="lead">{story.data.lead}</p>
         <p class="quiet">{story.data.facts}</p>
         <p class="links">
+          {project.links.map((l) => <a class="link" href={l.url} aria-label={`${project.name}: ${l.label[lang]}`}>{l.label[lang]}</a>)}
           {project[otherKind] && (
             <a class="link" href={projectPath(lang, id, otherKind)} aria-label={`${project.name}: ${t[otherKind]}`}>{t[otherKind]}</a>
           )}
-          {project.links.map((l) => <a class="link" href={l.url} aria-label={`${project.name}: ${l.label[lang]}`}>{l.label[lang]}</a>)}
         </p>
       </div>
       <Art id={project.id} label={project.piece[lang]} />
@@ -84,40 +85,23 @@ const schema = {
 
   header {
     display: grid;
-    grid-template-columns: minmax(0, 30rem) auto;
+    grid-template-columns: minmax(0, 32rem) var(--piece);
     justify-content: space-between;
     align-items: start;
     gap: 2rem 2.5rem;
     padding-top: clamp(2.5rem, 8svh, 5rem);
   }
-  header :global(pre) {
-    width: 46ch;
-  }
-  h1 {
-    font: 700 clamp(2.5rem, 1.6rem + 3.6vw, 4rem) / 1 'OpenMono Narrow', OpenMono, monospace;
-    letter-spacing: -0.02em;
-  }
   .lead {
-    margin-top: 1rem;
-    font-size: 1.125rem;
+    margin-top: 1.25rem;
+    font-size: 1.25rem;
+    line-height: 1.45;
     font-weight: 500;
     text-wrap: pretty;
   }
   .lead + .quiet {
-    margin-top: 0.5rem;
+    margin-top: 0.75rem;
     text-wrap: pretty;
   }
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.25rem;
-    margin-top: 0.75rem;
-    color: var(--moss);
-  }
-  .links .link {
-    padding-block: 0.25rem;
-  }
-
   /* The written part comes from Markdown, so its elements are styled from here. */
   .prose {
     padding-top: clamp(1.5rem, 5svh, 3rem);
@@ -127,8 +111,8 @@ const schema = {
     text-wrap: pretty;
   }
   .prose :global(h2) {
-    margin-top: 3rem;
-    font: 700 1.75rem / 1.15 'OpenMono Narrow', OpenMono, monospace;
+    margin-top: 3.5rem;
+    font: 700 2.125rem / 1.1 var(--display);
     letter-spacing: -0.01em;
     text-wrap: balance;
   }
@@ -136,6 +120,7 @@ const schema = {
     margin-top: 0.75rem;
   }
   .prose :global(p + p),
+  .prose :global(p + ul),
   .prose :global(ul + p),
   .prose :global(pre + p),
   .prose :global(table + p) {
@@ -222,9 +207,6 @@ const schema = {
   @media (max-width: 58rem) {
     header {
       grid-template-columns: minmax(0, 1fr);
-    }
-    header :global(pre) {
-      width: auto;
     }
   }
 </style>

@@ -106,6 +106,25 @@ class Sheet {
   }
 }
 
+/** The sample pull request from Twoup's README, with the slider in the middle, and the answer the agent reads. */
+function twoup() {
+  const s = new Sheet();
+  s.text(0, 0, 'harbor-web #512').text(33, 0, 'Claude Code');
+  s.text(0, 1, 'Show the total on the pay button', 'plain');
+  s.line([[0, 3], [43, 3], [43, 9], [0, 9], [0, 3]]);
+  s.line([[21, 3], [21, 9]], 'plain');
+  s.text(2, 4, 'Your cart', 'plain');
+  s.text(2, 5, 'Linen throw').text(2, 6, 'Stoneware mug').text(2, 7, 'Desk lamp');
+  s.text(23, 4, 'Subtotal').text(35, 4, '$189.00');
+  s.text(23, 5, 'Shipping').text(36, 5, '$12.00');
+  s.text(23, 6, 'Total', 'plain').text(35, 6, '$201.00', 'plain');
+  s.text(23, 8, '[   Pay $201.00   ]', 'mark', 0);
+  s.text(13, 10, 'before').text(24, 10, 'after');
+  s.text(0, 12, '$ twoup reply --repo harbor-web --pr 512');
+  s.text(0, 13, 'approved', 'plain');
+  return s.rows();
+}
+
 /** The single-line diagram EcoTienda attaches to an 8-panel installation. */
 function ecotienda() {
   const s = new Sheet();
@@ -184,6 +203,7 @@ function hushnote() {
 }
 
 export const art = {
+  twoup: twoup(),
   ecotienda: ecotienda(),
   coti: coti(),
   verbatim: verbatim(),

@@ -36,7 +36,7 @@ const schema = {
   title={t.title}
   description={t.description}
   paths={{ en: '/', es: '/es/' }}
-  image={`/og/${lang}.png?v=2`}
+  image={`/og/${lang}.png?v=3`}
   imageAlt={t.imageAlt}
   schema={schema}
 >
@@ -44,6 +44,7 @@ const schema = {
       <canvas aria-hidden="true"></canvas>
       <nav class="wrap">
         <div class="mark"><Mark /></div>
+        <button type="button" data-pause data-resume={t.resume} hidden>{t.pause}</button>
         <a class="link" href={t.otherUrl} hreflang={t.otherLang} lang={t.otherLang}>{t.other}</a>
       </nav>
     </header>
@@ -51,9 +52,14 @@ const schema = {
     <main class="wrap">
       <div class="intro">
         <h1>Sebastián Valenzuela</h1>
-        <p class="lead">{t.intro}</p>
-        <p class="quiet">{t.status}</p>
-        <p class="quiet" data-now={nowWritten}>{t.nowIn} <time datetime={nowWritten}>{nowMonth}</time>: {t.now}</p>
+        <div>
+          <p class="lead">{t.intro}</p>
+          <p>{t.what}</p>
+        </div>
+        <div class="quiet">
+          <p>{t.status}</p>
+          <p data-now={nowWritten}>{t.nowIn} <time datetime={nowWritten}>{nowMonth}</time>: {t.now}</p>
+        </div>
       </div>
 
       <section aria-label={t.projects}>
@@ -62,16 +68,17 @@ const schema = {
             <article>
               <div>
                 <h2>{p.name}</h2>
+                <p class="facts">{p.facts[lang]}</p>
                 <p>{p.text[lang]}</p>
                 <p class="links">
-                  {(['case', 'story'] as const).map((kind) => p[kind] && (
-                    <a class="link" href={projectPath(lang, p.id, kind)} aria-label={`${p.name}: ${t[kind]}`}>
-                      {t[kind]}
-                    </a>
-                  ))}
                   {p.links.map((l) => (
                     <a class="link" href={l.url} aria-label={`${p.name}: ${l.label[lang]}`}>
                       {l.label[lang]}
+                    </a>
+                  ))}
+                  {(['case', 'story'] as const).map((kind) => p[kind] && (
+                    <a class="link" href={projectPath(lang, p.id, kind)} aria-label={`${p.name}: ${t[kind]}`}>
+                      {t[kind]}
                     </a>
                   ))}
                 </p>
@@ -111,7 +118,29 @@ const schema = {
 
       const host = document.querySelector<HTMLElement>('[data-sky]')!;
       const canvas = host.querySelector('canvas')!;
-      document.fonts.load('500 14px OpenMono').finally(() => startSky(canvas, host, document.documentElement.lang));
+      const pause = document.querySelector<HTMLButtonElement>('[data-pause]')!;
+      const names = [pause.textContent!, pause.dataset.resume!];
+      document.fonts.load('500 14px OpenMono').finally(() => {
+        const setPaused = startSky(canvas, host, document.documentElement.lang);
+        if (!setPaused) return;
+        let paused = false;
+        const set = (stop: boolean) => {
+          paused = stop;
+          pause.textContent = names[Number(stop)]!;
+          setPaused(stop);
+        };
+        // Storage can be blocked; then the choice lasts until the page is left.
+        try {
+          if (localStorage.getItem('sky') === 'paused') set(true);
+        } catch {}
+        pause.hidden = false;
+        pause.addEventListener('click', () => {
+          set(!paused);
+          try {
+            localStorage.setItem('sky', paused ? 'paused' : 'moving');
+          } catch {}
+        });
+      });
 
       const clock = document.querySelector<HTMLElement>('[data-clock]')!;
       const format = new Intl.DateTimeFormat(document.documentElement.lang, { timeZone: 'America/Chihuahua', hour: 'numeric', minute: '2-digit' });
@@ -152,7 +181,7 @@ const schema = {
   /* Scene */
   .sky {
     position: relative;
-    height: clamp(17rem, 43svh, 34rem);
+    height: clamp(17rem, 46svh, 36rem);
     overflow: hidden;
     cursor: crosshair;
   }
@@ -171,64 +200,86 @@ const schema = {
   .mark {
     margin: -0.5rem auto 0 0;
   }
+  /* The sky is behind these: a night outline keeps the letters apart from stars and moon. */
+  nav :is(a, button) {
+    align-self: start;
+    margin-top: -0.25rem;
+    padding-block: 0.25rem;
+    text-shadow: 0 0 4px var(--night), 0 0 4px var(--night);
+  }
 
-  /* Intro */
+  /* Intro: the name fills the page's width, 20 letters on one line or 10 on two. */
   .intro {
-    padding-top: clamp(1.25rem, 3svh, 2.75rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--piece);
+    gap: 1.75rem 2.5rem;
+    padding-top: clamp(1.25rem, 3svh, 2.25rem);
+    container-type: inline-size;
   }
   h1 {
-    font: 700 clamp(2.5rem, 1.6rem + 3.6vw, 4rem) / 1 'OpenMono Narrow', OpenMono, monospace;
+    grid-column: 1 / -1;
+    margin-left: -0.03em;
+    font: 700 calc(100cqi / 9.4) / 0.95 var(--display);
     letter-spacing: -0.02em;
-    text-wrap: balance;
   }
   .lead {
-    margin-top: 1rem;
-    font-size: 1.125rem;
+    margin-bottom: 0.75rem;
+    font-size: clamp(1.375rem, 1.1rem + 1.2vw, 1.875rem);
     font-weight: 500;
+    line-height: 1.25;
     text-wrap: balance;
   }
-  .intro .quiet {
-    margin-top: 0.375rem;
-    max-width: 76ch;
+  .intro p {
     text-wrap: pretty;
+  }
+  .intro .lead {
+    text-wrap: balance;
+  }
+  .intro .lead + p {
+    max-width: 52ch;
+  }
+  .intro .quiet {
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+    padding-top: 0.375rem;
+    font-size: 0.9375rem;
   }
 
   /* Projects: the story on one side, a real piece of the work on the other. */
   section {
-    display: grid;
-    gap: clamp(3rem, 8svh, 5.5rem);
-    padding-top: clamp(2.5rem, 7svh, 5rem);
+    padding-top: clamp(3rem, 8svh, 5rem);
   }
   article {
     display: grid;
-    grid-template-columns: minmax(0, 27rem) auto;
+    grid-template-columns: minmax(0, 32rem) var(--piece);
     justify-content: space-between;
-    gap: 1.25rem 2.5rem;
+    gap: 1.75rem 2.5rem;
     align-items: start;
+    padding-block: 2rem clamp(3rem, 8svh, 5rem);
+    border-top: 1px solid var(--line);
   }
   article :global(pre) {
-    width: 46ch;
+    padding-top: 0.5rem;
   }
   h2 {
-    font: 700 1.75rem / 1.1 'OpenMono Narrow', OpenMono, monospace;
-    letter-spacing: -0.01em;
+    font: 700 clamp(2.75rem, 2.2rem + 1.8vw, 3.5rem) / 1 var(--display);
+    margin-left: -0.03em;
+    letter-spacing: -0.02em;
   }
-  h2 + p {
-    margin-top: 0.625rem;
+  .facts {
+    margin-top: 0.5rem;
+    color: var(--moss);
+    font-size: 0.9375rem;
+  }
+  .facts + p {
+    margin-top: 1rem;
     text-wrap: pretty;
   }
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.25rem;
-    margin-top: 0.75rem;
-    color: var(--moss);
-  }
-  .links .link {
-    padding-block: 0.25rem;
-  }
   .also {
-    max-width: 62ch;
+    max-width: 100%;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
     color: var(--moss);
     text-wrap: pretty;
   }
@@ -237,16 +288,20 @@ const schema = {
   footer {
     display: grid;
     gap: 1.5rem;
-    padding-block: clamp(3rem, 8svh, 5.5rem) 2.5rem;
+    padding-block: clamp(3rem, 8svh, 5rem) 2.5rem;
   }
   .contact {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem 1.5rem;
   }
+  :is(nav, .contact) .link {
+    padding-block: 0.25rem;
+  }
   .email {
     display: inline-flex;
     flex-wrap: wrap;
+    align-items: baseline;
     gap: 0 0.75rem;
   }
   footer .quiet {
@@ -317,18 +372,31 @@ const schema = {
   }
 
   @media (max-width: 58rem) {
+    .intro,
     article {
       grid-template-columns: minmax(0, 1fr);
     }
-    article :global(pre) {
-      width: auto;
-    }
-    h2 + p {
+    .intro .quiet {
+      padding-top: 0;
       max-width: 62ch;
+    }
+    .facts + p {
+      max-width: 62ch;
+    }
+  }
+  @media (max-width: 40rem) {
+    h1 {
+      /* One word per line. */
+      width: min-content;
+      font-size: calc(100cqi / 4.7);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
+    /* Nothing moves, so there is nothing to pause. */
+    [data-pause] {
+      display: none;
+    }
     button:active {
       transform: none;
     }

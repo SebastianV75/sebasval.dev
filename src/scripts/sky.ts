@@ -144,7 +144,10 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   const labels: { text: string; col: number; row: number; x: number; y: number; reach: number; always: boolean; lit: number }[] = [];
   const lettering = new Map<number, { glyph: string; lit: number; always: boolean }>();
 
-  const started = performance.now();
+  /** Seconds the scene has been moving. It stops while paused, so resuming continues from the same place. */
+  let clock = 0;
+  let paused = false;
+  const isCalm = () => still.matches || paused;
   let last = 0;
   let frame = 0;
   let visible = true;
@@ -226,10 +229,12 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   }
 
   function draw(now: number) {
-    const calm = still.matches;
-    const t = calm ? 12 : (now - started) / 1000;
+    const calm = isCalm();
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    // Standing still, the scene is always past its entrance.
+    clock = calm ? Math.max(clock, 2) : clock + dt;
+    const t = clock;
 
     // Pointer light follows with a short lag so it feels like it has weight.
     const follow = 1 - Math.exp(-dt * 11);
@@ -366,7 +371,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
 
         if (open) {
           for (const star of planted) {
-            const age = (now - star.at) / 1000;
+            const age = calm ? 1 : (now - star.at) / 1000;
             if (star.col === col && star.row === row) {
               glyph = age < 0.12 ? '.' : age < 0.24 ? '+' : '*';
               ink = inkIndex.violet;
@@ -443,14 +448,14 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     cycle = moonCycle(new Date());
     sky = skyNow(new Date(), lang);
     placeNames();
-    if (still.matches) refresh();
+    if (isCalm()) refresh();
   }
 
-  /** Runs the loop only while the scene is on screen; with reduced motion it paints once per change. */
+  /** Runs the loop only while the scene is on screen; paused or with reduced motion it paints once per change. */
   function refresh() {
     cancelAnimationFrame(frame);
     if (!visible || document.hidden) return;
-    if (still.matches) draw(performance.now());
+    if (isCalm()) draw(performance.now());
     else frame = requestAnimationFrame(loop);
   }
 
@@ -460,7 +465,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   };
 
   host.addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'mouse' || still.matches) return;
+    if (event.pointerType !== 'mouse' || isCalm()) return;
     const at = toCanvas(event);
     light.toX = at.x;
     light.toY = at.y;
@@ -480,7 +485,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     if (row >= Math.floor(Math.min(near[col] ?? 0, far[col] ?? 0))) return;
     planted.push({ col, row, at: performance.now() });
     if (planted.length > 24) planted.shift();
-    if (still.matches) refresh();
+    if (isCalm()) refresh();
   });
 
   new IntersectionObserver(([entry]) => {
@@ -500,4 +505,10 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
 
   layout();
   refresh();
+
+  return (stop: boolean) => {
+    paused = stop;
+    light.power = light.toPower = 0;
+    refresh();
+  };
 }
