@@ -16,7 +16,8 @@ The agent learns the commands once per project, with `twoup guide >> AGENTS.md`.
 ```sh
 twoup add --repo harbor-web --pr 512 \
   --title "Show the total on the pay button" \
-  --ask "Show the final total before people pay." --agent "Claude Code" \
+  --ask "Show the final total before people pay." \
+  --agent "Claude Code" \
   --before http://localhost:3000/cart \
   --after http://localhost:3001/cart
 ```
