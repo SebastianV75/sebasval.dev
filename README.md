@@ -8,7 +8,11 @@ El cielo de la portada se dibuja con caracteres: son los cerros que se ven desde
 pnpm install
 pnpm dev      # http://127.0.0.1:4330
 pnpm build    # revisa tipos y compila a dist/
+pnpm exec playwright install chromium   # solo la primera vez
+pnpm test     # prueba en el navegador lo que haya en dist/
 ```
+
+GitHub Actions corre `pnpm build` y `pnpm test` en cada PR y en `main`.
 
 ## Publicación
 

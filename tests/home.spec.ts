@@ -1,0 +1,62 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const HOMES = [
+  { path: '/', pause: 'pause sky', resume: 'resume sky' },
+  { path: '/es/', pause: 'pausar cielo', resume: 'reanudar cielo' },
+];
+
+const sky = (page: Page) => page.locator('[data-sky] canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+
+for (const { path, pause, resume } of HOMES) {
+  test(`${path} works with the keyboard alone`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole('button', { name: pause })).toBeVisible();
+
+    // A font that arrives late moves the page under the focused element.
+    await page.evaluate(() => document.fonts.ready);
+
+    const stops = page.locator('a[href], button');
+    for (const stop of await stops.all()) {
+      await page.keyboard.press('Tab');
+      await expect(stop).toBeFocused();
+      await expect(stop).toHaveCSS('outline-style', 'solid');
+      // Scrolling rounds to whole pixels, so an edge can be cut by a fraction of one.
+      await expect(stop).toBeInViewport({ ratio: 0.9 });
+    }
+  });
+
+  test(`${path} pauses the sky, and it stays paused`, async ({ page }) => {
+    await page.goto(path);
+    await page.getByRole('button', { name: pause }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: resume })).toBeFocused();
+    const before = await sky(page);
+    await page.waitForTimeout(500);
+    expect(await sky(page)).toBe(before);
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: resume })).toBeVisible();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: pause })).toBeFocused();
+    const resumed = await sky(page);
+    await expect.poll(() => sky(page)).not.toBe(resumed);
+  });
+
+  test(`${path} stays still with reduced motion`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(path);
+    // The script has run once the clock shows; the sky is painted after its font loads.
+    await expect(page.locator('[data-clock]')).toBeVisible();
+    await expect(page.locator('[data-pause]')).not.toHaveAttribute('hidden');
+    await expect(page.locator('[data-pause]')).toBeHidden();
+    const before = await sky(page);
+    for (const piece of await page.locator('article pre').all()) {
+      await piece.hover();
+      // Counted at once: some of these animations end in under half a second.
+      expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    }
+    await page.waitForTimeout(500);
+    expect(await sky(page)).toBe(before);
+  });
+}
