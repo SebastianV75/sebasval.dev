@@ -48,6 +48,7 @@ export const projects: Project[] = [
       es: 'Pull request de ejemplo en Twoup: un carrito antes y después, con el nuevo botón de pago marcado, y la respuesta “approved” en la terminal',
     },
     links: [code('twoup')],
+    case: true,
   },
   {
     id: 'hushnote',

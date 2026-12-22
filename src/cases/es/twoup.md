@@ -1,0 +1,63 @@
+---
+lead: "Caso de estudio: decidir sobre un pull request escrito por un agente viendo el resultado, no solo el diff."
+facts: Diciembre de 2026. App nativa para Linux y macOS, escrita en Rust. Aún no hay versión para descargar; el código está en GitHub.
+---
+
+## El problema
+
+Los agentes abren pull requests más rápido de lo que alguien puede leerlos. Un diff muestra qué líneas se movieron. No muestra si la página se ve bien ni si el agente hizo lo que le pedí.
+
+Twoup pone primero el resultado: lo que pedí, la página antes, la página después y los números que cambiaron.
+
+## El ciclo completo
+
+El agente aprende los comandos una vez por proyecto, con `twoup guide >> AGENTS.md`. La guía le pide mandar su trabajo cuando un pull request cambia lo que se ve o qué tan rápido es:
+
+```sh
+twoup add --repo harbor-web --pr 512 \
+  --title "Show the total on the pay button" \
+  --ask "Show the final total before people pay." \
+  --agent "Claude Code" \
+  --before http://localhost:3000/cart \
+  --after http://localhost:3001/cart
+```
+
+Yo comparo las dos capturas en la ventana y contesto. El agente lee la respuesta:
+
+```sh
+twoup reply --repo harbor-web --pr 512
+```
+
+Recibe “approved”, o “changes” con un cambio pedido por línea. Si todavía no decido, recibe “waiting”.
+
+## Decisiones
+
+| Decisión | Qué se gana |
+| --- | --- |
+| La app y el agente se comunican por una carpeta de la computadora | Sin cuenta, sin servidor y sin telemetría. Lo puede usar cualquier agente que corra un comando. |
+| Cada respuesta guarda la revisión que vi | Si el agente manda una revisión nueva, mi “approved” anterior ya no cuenta. Un push por sí solo no lo cancela. |
+| El agente puede marcar lo que cambió. Si no lo hace, Twoup compara las capturas y marca hasta cinco zonas | No tengo que andar buscando el cambio. Si esa comparación no encuentra nada, le avisa al agente para que revise las capturas. |
+| Las páginas se capturan en un navegador basado en Chromium ya instalado, con el perfil vacío | Mis sesiones y cookies quedan fuera. Una página que pide iniciar sesión se tiene que mandar como imagen. |
+| GitHub se lee con `gh`, su herramienta de terminal | Twoup nunca ve el token. La lista se actualiza una vez por minuto como máximo, y nada si la ventana está oculta. |
+
+## Que sea rápido
+
+Con 200 pull requests en la bandeja, pasar al siguiente ya cabía en un cuadro a 60 Hz. Una ronda de optimización lo bajó a un tercio. Los tiempos son medianas de cinco corridas sin ventana real, en un Ryzen 7 5800X, antes de agregar la lista de GitHub:
+
+| Medida | Antes | Después |
+| --- | --- | --- |
+| Pasar al siguiente pull request, percentil 95 | 3.97 ms | 1.35 ms |
+| Comparar dos capturas de 2880 × 1800 con un cambio pequeño | 13.9 ms | 0.96 ms |
+| Tamaño del programa | 52 MiB | 35 MiB |
+
+Con 20 pull requests con capturas reales, pasar al siguiente tardó de 5.1 a 5.6 ms en una prueba posterior (percentil 95). El método y las demás mediciones están en [las notas de rendimiento](https://github.com/SebastianV75/twoup/blob/main/docs/PERFORMANCE.md), en inglés.
+
+## Lo que falta
+
+- Una versión para descargar. Por ahora se compila con `cargo`.
+- Escribir en GitHub. Aprobar en Twoup le avisa al agente; no aprueba el pull request ni le hace merge.
+- Los hallazgos, la revisión de lo pedido contra el resultado, las líneas de tiempo y el merge solo existen en los pull requests de ejemplo que trae la app.
+- Lo pedido, las páginas o imágenes a comparar y los números los manda el agente. Twoup no los verifica.
+- El agente tiene que correr en la misma computadora que la app.
+- Nadie ha probado la ventana a mano en una Mac. Las pruebas automáticas sí corren en macOS.
+- Nadie lo ha probado con un lector de pantalla real. Hasta ahora la accesibilidad solo se ha revisado en el árbol que expone la app.
