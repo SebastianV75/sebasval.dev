@@ -50,7 +50,7 @@ const schema = {
       <nav class="stars" aria-label={t.projects}>
         {
           projects.map(({ id, name, made, star: [x, y, narrowX, narrowY] }) => (
-            <a href={`#${id}`} style={`--x:${x}%;--y:${y}%;--nx:${narrowX}%;--ny:${narrowY}%`} data-star>
+            <a href={`#${id}`} style={`--x:${x}%;--y:${y}%;--nx:${narrowX}%;--ny:${narrowY}%;--length:${name.length}`} data-star>
               <i aria-hidden="true">*</i>
               <span>{name}</span> <small>{made}</small>
             </a>
@@ -326,9 +326,11 @@ const schema = {
     border-top-color: var(--violet);
   }
   article :global(pre) {
-    padding-top: 0.5rem;
+    margin-top: 0.5rem;
   }
   h2 {
+    /* As wide as its letters, so it grows into the title of its page instead of fading over it. */
+    width: fit-content;
     font: 700 clamp(2.75rem, 2.2rem + 1.8vw, 3.5rem) / 1 var(--display);
     margin-left: -0.03em;
     letter-spacing: -0.02em;
@@ -464,7 +466,8 @@ const schema = {
   /* Same width at which sky.ts moves the disc to the middle. */
   @media (width < 50rem) {
     .stars a {
-      left: var(--nx);
+      /* Large text moves the name left instead of off the screen: a letter is 0.6em, and the star takes three. */
+      left: min(var(--nx), 100% - (var(--length) + 3) * 0.6em);
       top: var(--ny);
       font-size: 0.8125rem;
     }

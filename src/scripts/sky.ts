@@ -125,6 +125,8 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  /** Same width at which Home.astro moves the stars. In rem, so it also follows the reader's text size. */
+  const compact = matchMedia('(width < 50rem)');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let cycle = moonCycle(new Date());
   let sky = skyNow(new Date(), lang);
@@ -170,7 +172,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   function layout() {
     const box = host.getBoundingClientRect();
     dpr = Math.min(devicePixelRatio || 1, 2);
-    narrow = box.width < 800;
+    narrow = compact.matches;
     const size = box.width < 640 ? 9 : 10.5;
     cw = Math.round(size * 0.6 * dpr);
     ch = Math.round(size * 1.14 * dpr);
@@ -215,10 +217,13 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
         if (c >= 0 && c < cols && r >= 0 && r < rows) thread[r * cols + c] = threadLength;
       }
     });
-    for (const el of guides) {
-      const room = el.getBoundingClientRect();
-      const [left, top] = toCell(room.left, room.top);
-      const [right, bottom] = toCell(room.right, room.bottom);
+    // Only the letters keep the sky away: the link around them is larger, and would hide short lines whole.
+    for (const text of guides.flatMap((el) => [...el.children])) {
+      const room = text.getBoundingClientRect();
+      if (!room.width) continue;
+      const inset = room.height / 4;
+      const [left, top] = toCell(room.left - 4, room.top + inset);
+      const [right, bottom] = toCell(room.right + 4, room.bottom - inset);
       for (let r = Math.max(0, top); r <= Math.min(rows - 1, bottom); r++) thread.fill(ROOM, r * cols + Math.max(0, left), r * cols + Math.min(cols, right + 1));
     }
   }
@@ -567,7 +572,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   guides.forEach((el, i) => {
     const point = (on: boolean) => () => {
       if (on) guide = i;
-      else if (guide === i) guide = -1;
+      else if (guide === i) guide = guides.findIndex((other) => other.matches(':focus-visible, :hover'));
       if (isCalm()) refresh();
     };
     el.addEventListener('pointerenter', point(true));

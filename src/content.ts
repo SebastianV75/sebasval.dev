@@ -53,7 +53,7 @@ export const projects: Project[] = [
     id: 'hushnote',
     name: 'hushnote',
     made: 'Rust',
-    star: [26, 43, 12, 40],
+    star: [26, 43, 11, 49],
     facts: { en: 'Linux app · Rust · MIT', es: 'App para Linux · Rust · MIT' },
     text: {
       en: 'It listens to a meeting and leaves the notes in a Markdown file. The audio and the notes stay on your computer.',
@@ -85,7 +85,7 @@ export const projects: Project[] = [
     id: 'ecotienda',
     name: 'EcoTienda',
     made: 'TypeScript',
-    star: [71, 37, 69, 27],
+    star: [71, 37, 68, 25],
     facts: { en: 'Web app · TypeScript, Next.js, Supabase', es: 'App web · TypeScript, Next.js, Supabase' },
     text: {
       en: 'A solar panel company runs its work on this: quotes, site visits and the paperwork for each installation, wiring diagram included. I build it with a teammate, and 10 to 15 people use it every day.',
@@ -103,7 +103,7 @@ export const projects: Project[] = [
     id: 'verbatim',
     name: 'Verbatim',
     made: 'TypeScript',
-    star: [85, 27, 74, 40],
+    star: [85, 27, 73, 38],
     facts: { en: 'Web app · TypeScript, Next.js · MIT', es: 'App web · TypeScript, Next.js · MIT' },
     text: {
       en: 'It reads a pile of legal PDFs and fills in the form a lawyer has to sign. The code looks up every quote on its page, and if it isn’t there, the answer gets flagged. I made this one alone, for a hackathon.',

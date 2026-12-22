@@ -72,12 +72,13 @@ for (const { path, pause, resume } of HOMES) {
     }
   });
 
-  for (const width of [320, 360, 640, 799, 800, 1440]) {
-    test(`${path} keeps the stars apart from each other and from the menu at ${width}px`, async ({ page }) => {
+  for (const [width, text] of [[320, 100], [360, 100], [360, 200], [640, 100], [799, 100], [800, 100], [1440, 100]]) {
+    test(`${path} keeps the stars apart from each other and from the menu at ${width}px with ${text}% text`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       // The sky is at its shortest here.
-      await page.setViewportSize({ width, height: 560 });
+      await page.setViewportSize({ width: width!, height: 560 });
       await page.goto(path);
+      await page.addStyleTag({ content: `html { font-size: ${text}% }` });
       await page.evaluate(() => document.fonts.ready);
       const clashes = await page.locator('.bar :is(a, svg), [data-star]').evaluateAll((elements) => {
         const boxes = elements.map((el) => ({ name: el.textContent!.trim(), box: el.getBoundingClientRect() }));
