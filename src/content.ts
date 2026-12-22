@@ -9,6 +9,8 @@ interface Link {
 interface Project {
   id: keyof typeof art;
   name: string;
+  /** What it is, what it is made with and its license, in one line. */
+  facts: Record<Lang, string>;
   text: Record<Lang, string>;
   /** What the drawing shows, for people who cannot see it. */
   piece: Record<Lang, string>;
@@ -25,8 +27,54 @@ const code = (repo: string): Link => ({ url: `${github}/${repo}`, label: { en: '
 
 export const projects: Project[] = [
   {
+    id: 'twoup',
+    name: 'Twoup',
+    facts: {
+      en: 'App for Linux and macOS · Rust · MIT',
+      es: 'App para Linux y macOS · Rust · MIT',
+    },
+    text: {
+      en: 'Coding agents open pull requests faster than anyone can read them. Twoup shows the before and after of each one, I approve it or ask for changes, and the agent reads my answer. There’s no release yet: for now, you build it from the code.',
+      es: 'Los agentes abren pull requests más rápido de lo que alguien puede leerlos. Twoup muestra el antes y el después de cada uno, lo apruebo o pido cambios, y el agente lee mi respuesta. Aún no hay versión para descargar: por ahora se compila desde el código.',
+    },
+    piece: {
+      en: 'Sample pull request in Twoup: a cart before and after, with the new pay button marked, and the answer “approved” in the terminal',
+      es: 'Pull request de ejemplo en Twoup: un carrito antes y después, con el nuevo botón de pago marcado, y la respuesta “approved” en la terminal',
+    },
+    links: [code('twoup')],
+  },
+  {
+    id: 'hushnote',
+    name: 'hushnote',
+    facts: { en: 'Linux app · Rust · MIT', es: 'App para Linux · Rust · MIT' },
+    text: {
+      en: 'It listens to a meeting and leaves the notes in a Markdown file. The audio and the notes stay on your computer.',
+      es: 'Escucha la junta y deja las notas en un archivo Markdown. El audio y las notas no salen de tu computadora.',
+    },
+    piece: { en: 'Markdown notes with decisions and action items', es: 'Notas en Markdown con decisiones y pendientes' },
+    links: [
+      { url: `${github}/hushnote/releases/latest`, label: { en: 'download', es: 'descargar' } },
+      code('hushnote'),
+    ],
+    story: true,
+  },
+  {
+    id: 'coti',
+    name: 'Coti',
+    facts: { en: 'Web app · TypeScript, Next.js · MIT', es: 'App web · TypeScript, Next.js · MIT' },
+    text: {
+      en: 'A painter or a plumber sends a photo and a voice note about the job, and gets back a quote ready for WhatsApp. We made it at the Deskathon in Guadalajara and came 6th out of 207 teams.',
+      es: 'Un pintor o un plomero manda una foto y un audio contando el trabajo, y le regresa la cotización lista para WhatsApp. La hicimos en el Deskathon, en Guadalajara, y quedamos en 6.º de 207 equipos.',
+    },
+    piece: { en: 'Quote for painting a house, total 29,823.60 pesos', es: 'Cotización para pintar una casa, total de $29,823.60' },
+    links: [open('https://coti.sebasval.dev'), code('coti')],
+    story: true,
+    case: true,
+  },
+  {
     id: 'ecotienda',
     name: 'EcoTienda',
+    facts: { en: 'Web app · TypeScript, Next.js, Supabase', es: 'App web · TypeScript, Next.js, Supabase' },
     text: {
       en: 'A solar panel company runs its work on this: quotes, site visits and the paperwork for each installation, wiring diagram included. I build it with a teammate, and 10 to 15 people use it every day.',
       es: 'Aquí lleva su trabajo una empresa de paneles solares: cotizaciones, visitas y el papeleo de cada instalación, con todo y diagrama unifilar. La hago con un compañero y la usan a diario de 10 a 15 personas.',
@@ -40,20 +88,9 @@ export const projects: Project[] = [
     case: true,
   },
   {
-    id: 'coti',
-    name: 'Coti',
-    text: {
-      en: 'We made it at the Deskathon in Guadalajara. A painter or a plumber sends a photo and a voice note about the job, and gets back a quote ready for WhatsApp. We came 6th out of 207 teams.',
-      es: 'La hicimos en el Deskathon, en Guadalajara. Un pintor o un plomero manda una foto y un audio contando el trabajo, y le regresa la cotización lista para WhatsApp. Quedamos en 6.º de 207 equipos.',
-    },
-    piece: { en: 'Quote for painting a house, total 29,823.60 pesos', es: 'Cotización para pintar una casa, total de $29,823.60' },
-    links: [open('https://coti.sebasval.dev'), code('coti')],
-    story: true,
-    case: true,
-  },
-  {
     id: 'verbatim',
     name: 'Verbatim',
+    facts: { en: 'Web app · TypeScript, Next.js · MIT', es: 'App web · TypeScript, Next.js · MIT' },
     text: {
       en: 'It reads a pile of legal PDFs and fills in the form a lawyer has to sign. The code looks up every quote on its page, and if it isn’t there, the answer gets flagged. I made this one alone, for a hackathon.',
       es: 'Lee un expediente en PDF y llena el formato que un abogado tiene que firmar. El código busca cada cita en su página y, si no está, marca el dato. Esta la hice solo, para un hackathon.',
@@ -63,20 +100,6 @@ export const projects: Project[] = [
       es: 'Cláusula de un acta con la cita marcada y verificada',
     },
     links: [open('https://verbatim-app-ten.vercel.app'), code('verbatim')],
-    story: true,
-  },
-  {
-    id: 'hushnote',
-    name: 'hushnote',
-    text: {
-      en: 'It listens to a meeting and leaves the notes in a Markdown file. The audio and the notes stay on your computer. Written in Rust, for Linux.',
-      es: 'Escucha la junta y deja las notas en un archivo Markdown. El audio y las notas no salen de tu computadora. Está escrito en Rust, para Linux.',
-    },
-    piece: { en: 'Markdown notes with decisions and action items', es: 'Notas en Markdown con decisiones y pendientes' },
-    links: [
-      { url: `${github}/hushnote/releases/latest`, label: { en: 'download', es: 'descargar' } },
-      code('hushnote'),
-    ],
     story: true,
   },
 ];
@@ -98,9 +121,12 @@ export const nowWritten = '2026-12-17';
 export const copy = {
   en: {
     title: 'Sebastián Valenzuela · Software developer in Chihuahua',
-    description: 'Software developer in Chihuahua, Mexico. I like making things someone uses the next day.',
+    description: 'Software developer in Chihuahua, Mexico. I build tools I wish existed, in Rust and TypeScript, with the code on GitHub.',
     imageAlt: 'The hills of Chihuahua under the moon, drawn with characters, above the name Sebastián Valenzuela',
-    intro: 'I like making things someone uses the next day.',
+    intro: 'I build tools I wish existed.',
+    what: 'Native apps in Rust and web apps in TypeScript. The code is on GitHub.',
+    pause: 'pause sky',
+    resume: 'resume sky',
     status: 'I’m studying systems engineering in Chihuahua, Mexico.',
     nowIn: 'Now, in',
     now: 'I’m still building Coti. Each business now has its own account; next is paying the deposit online.',
@@ -127,9 +153,12 @@ export const copy = {
   },
   es: {
     title: 'Sebastián Valenzuela · Desarrollador de software en Chihuahua',
-    description: 'Desarrollador de software en Chihuahua, México. Me gusta hacer cosas que alguien usa al día siguiente.',
+    description: 'Desarrollador de software en Chihuahua, México. Hago las herramientas que me gustaría que existieran, en Rust y TypeScript, con el código en GitHub.',
     imageAlt: 'Los cerros de Chihuahua bajo la luna, dibujados con caracteres, sobre el nombre Sebastián Valenzuela',
-    intro: 'Me gusta hacer cosas que alguien usa al día siguiente.',
+    intro: 'Hago las herramientas que me gustaría que existieran.',
+    what: 'Apps nativas en Rust y apps web en TypeScript. El código está en GitHub.',
+    pause: 'pausar cielo',
+    resume: 'reanudar cielo',
     status: 'Estudio Ingeniería en Sistemas en Chihuahua.',
     nowIn: 'Ahora, en',
     now: 'sigo con Coti. Ya hay una cuenta para cada negocio y lo que sigue es que el anticipo se pague en línea.',

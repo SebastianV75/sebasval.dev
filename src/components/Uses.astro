@@ -56,7 +56,7 @@ const text = {
   title={`${t.uses} · Sebastián Valenzuela`}
   description={text.lead}
   paths={paths}
-  image={`/og/${lang}.png?v=2`}
+  image={`/og/${lang}.png?v=3`}
   imageAlt={t.imageAlt}
 >
   <nav class="wrap">
@@ -65,7 +65,7 @@ const text = {
   </nav>
 
   <main class="wrap">
-    <h1>{t.uses}</h1>
+    <h1 class="title">{t.uses}</h1>
     <p class="lead">{text.lead}</p>
     {
       text.parts.map((part) => (
@@ -93,24 +93,20 @@ const text = {
   main {
     padding-top: clamp(2.5rem, 8svh, 5rem);
   }
-  h1 {
-    font: 700 clamp(2.5rem, 1.6rem + 3.6vw, 4rem) / 1 'OpenMono Narrow', OpenMono, monospace;
-    letter-spacing: -0.02em;
-    text-wrap: balance;
-  }
   .lead {
     max-width: 66ch;
-    margin-top: 1rem;
-    font-size: 1.125rem;
+    margin-top: 1.25rem;
+    font-size: 1.25rem;
+    line-height: 1.45;
     font-weight: 500;
     text-wrap: pretty;
   }
   section {
     max-width: 66ch;
-    margin-top: 3rem;
+    margin-top: 3.5rem;
   }
   h2 {
-    font: 700 1.75rem / 1.15 'OpenMono Narrow', OpenMono, monospace;
+    font: 700 2.125rem / 1.1 var(--display);
     letter-spacing: -0.01em;
   }
   h2 + p {
