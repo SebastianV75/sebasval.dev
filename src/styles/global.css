@@ -122,8 +122,13 @@ a {
   border-radius: 2px;
 }
 
+/* A project's name and piece travel between the list and its pages. */
 @view-transition {
   navigation: auto;
+}
+::view-transition-group(*) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
