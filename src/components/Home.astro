@@ -219,9 +219,16 @@ const schema = {
     position: relative;
     z-index: 1;
     display: flex;
-    gap: 1.5rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.25rem 1.5rem;
     padding-top: 1.5rem;
     font-size: 0.9375rem;
+    /* Its gaps must not cover the stars under it. */
+    pointer-events: none;
+  }
+  .bar > * {
+    pointer-events: auto;
   }
   .mark {
     margin: -0.5rem auto 0 0;
@@ -466,9 +473,11 @@ const schema = {
   /* Same width at which sky.ts moves the disc to the middle. */
   @media (width < 50rem) {
     .stars a {
-      /* Large text moves the name left instead of off the screen: a letter is 0.6em, and the star takes three. */
-      left: min(var(--nx), 100% - (var(--length) + 3) * 0.6em);
-      top: var(--ny);
+      /* Large text moves the name left instead of off the screen: a letter is 0.6em, and the star takes a bit over two. */
+      left: min(var(--nx), 100% - (var(--length) + 2.25) * 0.6em);
+      /* With large text the menu takes up to three lines: the whole figure moves down, from its highest star at 25%. */
+      top: calc(var(--ny) + max(0px, 7.25rem - 25%));
+      column-gap: 0.3rem;
       font-size: 0.8125rem;
     }
     .stars small {

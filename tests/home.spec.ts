@@ -72,15 +72,15 @@ for (const { path, pause, resume } of HOMES) {
     }
   });
 
-  for (const [width, text] of [[320, 100], [360, 100], [360, 200], [640, 100], [799, 100], [800, 100], [1440, 100]]) {
+  for (const [width, text] of [[320, 100], [360, 100], [320, 200], [360, 200], [390, 200], [640, 100], [799, 100], [800, 100], [1440, 100]]) {
     test(`${path} keeps the stars apart from each other and from the menu at ${width}px with ${text}% text`, async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      // The sky is at its shortest here.
+      // With motion, so that the pause button counts too. The sky is at its shortest here.
       await page.setViewportSize({ width: width!, height: 560 });
       await page.goto(path);
       await page.addStyleTag({ content: `html { font-size: ${text}% }` });
       await page.evaluate(() => document.fonts.ready);
-      const clashes = await page.locator('.bar :is(a, svg), [data-star]').evaluateAll((elements) => {
+      await expect(page.locator('[data-pause]')).toBeVisible();
+      const clashes = await page.locator('.bar :is(a, button), [data-star]').evaluateAll((elements) => {
         const boxes = elements.map((el) => ({ name: el.textContent!.trim(), box: el.getBoundingClientRect() }));
         const outside = boxes.filter(({ box }) => box.left < 0 || box.right > innerWidth).map(({ name }) => `${name} is cut off`);
         const over = boxes.flatMap((a, i) =>
