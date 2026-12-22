@@ -59,4 +59,49 @@ for (const { path, pause, resume } of HOMES) {
     await page.waitForTimeout(500);
     expect(await sky(page)).toBe(before);
   });
+
+  test(`${path} has a star for each project that leads to it`, async ({ page }) => {
+    await page.goto(path);
+    const stars = page.locator('[data-star]');
+    const names = await page.locator('article h2').allTextContents();
+    expect(await stars.locator('span').allTextContents()).toEqual(names);
+    for (const [i, name] of names.entries()) {
+      await stars.nth(i).click();
+      await expect(page.locator('article:target h2')).toHaveText(name);
+      await expect(page.locator('article:target h2')).toBeInViewport();
+    }
+  });
+
+  for (const [width, text] of [[320, 100], [360, 100], [320, 125], [320, 150], [320, 200], [360, 200], [390, 200], [640, 100], [799, 100], [800, 100], [1440, 100]]) {
+    test(`${path} keeps the stars apart from each other and from the menu at ${width}px with ${text}% text`, async ({ page }) => {
+      // With motion, so that the pause button counts too. The sky is at its shortest here.
+      await page.setViewportSize({ width: width!, height: 560 });
+      await page.goto(path);
+      await page.addStyleTag({ content: `html { font-size: ${text}% }` });
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator('[data-pause]')).toBeVisible();
+      const clashes = await page.locator('.bar :is(a, button), [data-star]').evaluateAll((elements) => {
+        const boxes = elements.map((el) => ({ name: el.textContent!.trim(), box: el.getBoundingClientRect() }));
+        const outside = boxes.filter(({ box }) => box.left < 0 || box.right > innerWidth).map(({ name }) => `${name} is cut off`);
+        const over = boxes.flatMap((a, i) =>
+          boxes
+            .slice(i + 1)
+            .filter((b) => a.box.left < b.box.right && b.box.left < a.box.right && a.box.top < b.box.bottom && b.box.top < a.box.bottom)
+            .map((b) => `${a.name} is over ${b.name}`),
+        );
+        return [...outside, ...over];
+      });
+      expect(clashes).toEqual([]);
+      // Pointer areas are larger than the text: each control must still answer along its own top edge.
+      const covered = await page.locator('.bar a.link, .bar button, [data-star]').evaluateAll((elements) =>
+        elements
+          .filter((el) => {
+            const box = el.getBoundingClientRect();
+            return !el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + 1));
+          })
+          .map((el) => el.textContent!.trim()),
+      );
+      expect(covered).toEqual([]);
+    });
+  }
 }

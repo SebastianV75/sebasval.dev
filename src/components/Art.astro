@@ -20,7 +20,7 @@ const html = art[id]
   .join('\n');
 ---
 
-<pre role="img" aria-label={label} set:html={html} />
+<pre style={`view-transition-name:${id}-piece`} role="img" aria-label={label} set:html={html} />
 
 <style>
   /* OpenMono's box-drawing glyphs are exactly 1.25em tall, so lines join without gaps. */

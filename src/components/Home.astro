@@ -42,10 +42,20 @@ const schema = {
 >
     <header class="sky" data-sky>
       <canvas aria-hidden="true"></canvas>
-      <nav class="wrap">
+      <nav class="wrap bar" aria-label={t.site}>
         <div class="mark"><Mark /></div>
         <button type="button" data-pause data-resume={t.resume} hidden>{t.pause}</button>
         <a class="link" href={t.otherUrl} hreflang={t.otherLang} lang={t.otherLang}>{t.other}</a>
+      </nav>
+      <nav class="stars" aria-label={t.projects}>
+        {
+          projects.map(({ id, name, made, star: [x, y, narrowX, narrowY] }) => (
+            <a href={`#${id}`} style={`--x:${x}%;--y:${y}%;--nx:${narrowX}%;--ny:${narrowY}%;--length:${name.length}`} data-star>
+              <i aria-hidden="true">*</i>
+              <span>{name}</span> <small>{made}</small>
+            </a>
+          ))
+        }
       </nav>
     </header>
 
@@ -54,7 +64,7 @@ const schema = {
         <h1>Sebastián Valenzuela</h1>
         <div>
           <p class="lead">{t.intro}</p>
-          <p>{t.what}</p>
+          <p>{t.what} <a class="link" href={links.github}>GitHub</a>.</p>
         </div>
         <div class="quiet">
           <p>{t.status}</p>
@@ -65,9 +75,9 @@ const schema = {
       <section aria-label={t.projects}>
         {
           projects.map((p) => (
-            <article>
+            <article id={p.id}>
               <div>
-                <h2>{p.name}</h2>
+                <h2 style={`view-transition-name:${p.id}-name`}>{p.name}</h2>
                 <p class="facts">{p.facts[lang]}</p>
                 <p>{p.text[lang]}</p>
                 <p class="links">
@@ -121,7 +131,7 @@ const schema = {
       const pause = document.querySelector<HTMLButtonElement>('[data-pause]')!;
       const names = [pause.textContent!, pause.dataset.resume!];
       document.fonts.load('500 14px OpenMono').finally(() => {
-        const setPaused = startSky(canvas, host, document.documentElement.lang);
+        const setPaused = startSky(canvas, host, document.documentElement.lang, [...host.querySelectorAll<HTMLElement>('[data-star]')]);
         if (!setPaused) return;
         let paused = false;
         const set = (stop: boolean) => {
@@ -141,6 +151,21 @@ const schema = {
           } catch {}
         });
       });
+
+      // Each piece plays once when it is reached: on a phone there is nothing to hover with.
+      const reached = new IntersectionObserver(
+        (entries) => {
+          for (const { isIntersecting, target } of entries) {
+            if (!isIntersecting) continue;
+            reached.unobserve(target);
+            target.classList.add('reached');
+            // Taken off at the end, so hovering can play it again.
+            Promise.allSettled(target.getAnimations({ subtree: true }).map((played) => played.finished)).then(() => target.classList.remove('reached'));
+          }
+        },
+        { rootMargin: '0px 0px -25%' },
+      );
+      for (const piece of document.querySelectorAll('article pre')) reached.observe(piece);
 
       const clock = document.querySelector<HTMLElement>('[data-clock]')!;
       const format = new Intl.DateTimeFormat(document.documentElement.lang, { timeZone: 'America/Chihuahua', hour: 'numeric', minute: '2-digit' });
@@ -190,22 +215,66 @@ const schema = {
     inset: 0;
     user-select: none;
   }
-  nav {
+  .bar {
     position: relative;
+    z-index: 1;
     display: flex;
-    gap: 1.5rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem 1.5rem;
     padding-top: 1.5rem;
     font-size: 0.9375rem;
+    /* Its gaps must not cover the stars under it. */
+    pointer-events: none;
+  }
+  .bar > * {
+    pointer-events: auto;
   }
   .mark {
     margin: -0.5rem auto 0 0;
   }
   /* The sky is behind these: a night outline keeps the letters apart from stars and moon. */
-  nav :is(a, button) {
+  .bar :is(a, button) {
+    /* When the menu wraps, a line is not covered by the pointer area of the one above. */
+    position: relative;
     align-self: start;
     margin-top: -0.25rem;
     padding-block: 0.25rem;
     text-shadow: 0 0 4px var(--night), 0 0 4px var(--night);
+  }
+
+  /* The projects are a constellation: sky.ts draws the line between these stars and leaves room for their names. */
+  .stars a {
+    position: absolute;
+    z-index: 1;
+    left: var(--x);
+    top: var(--y);
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0 0.5rem;
+    padding: 0.25rem;
+    margin: -0.875rem 0 0 -0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    text-decoration: none;
+  }
+  .stars i {
+    color: var(--violet);
+    font-style: normal;
+  }
+  .stars span {
+    text-decoration: underline 1px transparent;
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color 160ms ease;
+  }
+  .stars small {
+    grid-column: 2;
+    color: var(--moss);
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+  .stars a:focus-visible span {
+    text-decoration-color: var(--violet);
   }
 
   /* Intro: the name fills the page's width, 20 letters on one line or 10 on two. */
@@ -259,10 +328,19 @@ const schema = {
     padding-block: 2rem clamp(3rem, 8svh, 5rem);
     border-top: 1px solid var(--line);
   }
+  article {
+    scroll-margin-top: 1.5rem;
+  }
+  /* Marks the project its star led to. */
+  article:target {
+    border-top-color: var(--violet);
+  }
   article :global(pre) {
-    padding-top: 0.5rem;
+    margin-top: 0.5rem;
   }
   h2 {
+    /* As wide as its letters, so it grows into the title of its page instead of fading over it. */
+    width: fit-content;
     font: 700 clamp(2.75rem, 2.2rem + 1.8vw, 3.5rem) / 1 var(--display);
     margin-left: -0.03em;
     letter-spacing: -0.02em;
@@ -295,7 +373,7 @@ const schema = {
     flex-wrap: wrap;
     gap: 0.5rem 1.5rem;
   }
-  :is(nav, .contact) .link {
+  :is(.bar, .contact) .link {
     padding-block: 0.25rem;
   }
   .email {
@@ -347,11 +425,22 @@ const schema = {
     button:hover {
       color: var(--paper);
     }
+    .stars a:hover span {
+      text-decoration-color: var(--violet);
+    }
     /* Current runs through the diagram; in the other pieces the mark is written again. */
     article:hover :global(pre i) {
       animation: current 2.4s linear calc(var(--n) * 15ms) infinite;
     }
     article:hover :global(pre mark) {
+      animation: write 200ms var(--ease-out) calc(var(--n) * 14ms) backwards;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    article :global(pre.reached i) {
+      animation: current 2.4s linear calc(var(--n) * 15ms);
+    }
+    article :global(pre.reached mark) {
       animation: write 200ms var(--ease-out) calc(var(--n) * 14ms) backwards;
     }
   }
@@ -382,6 +471,20 @@ const schema = {
     }
     .facts + p {
       max-width: 62ch;
+    }
+  }
+  /* Same width at which sky.ts moves the disc to the middle. */
+  @media (width < 50rem) {
+    .stars a {
+      /* Large text moves the name left instead of off the screen: a letter is 0.6em, and the star takes a bit over two. */
+      left: min(var(--nx), 100% - (var(--length) + 2.25) * 0.6em);
+      /* The menu takes up to three lines with large text: the whole figure moves down. */
+      top: calc(var(--ny) + clamp(0px, (1rem - 16px) * 14, 112px));
+      column-gap: 0.3rem;
+      font-size: 0.8125rem;
+    }
+    .stars small {
+      display: none;
     }
   }
   @media (max-width: 40rem) {

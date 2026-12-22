@@ -9,6 +9,10 @@ interface Link {
 interface Project {
   id: keyof typeof art;
   name: string;
+  /** Main language, shown next to its star. */
+  made: 'Rust' | 'TypeScript';
+  /** Where its star goes in the sky, in percent of the width and height: wide screens, then narrow ones. */
+  star: readonly [x: number, y: number, narrowX: number, narrowY: number];
   /** What it is, what it is made with and its license, in one line. */
   facts: Record<Lang, string>;
   text: Record<Lang, string>;
@@ -29,6 +33,8 @@ export const projects: Project[] = [
   {
     id: 'twoup',
     name: 'Twoup',
+    made: 'Rust',
+    star: [16, 27, 7, 27],
     facts: {
       en: 'App for Linux and macOS · Rust · MIT',
       es: 'App para Linux y macOS · Rust · MIT',
@@ -46,6 +52,8 @@ export const projects: Project[] = [
   {
     id: 'hushnote',
     name: 'hushnote',
+    made: 'Rust',
+    star: [26, 43, 11, 49],
     facts: { en: 'Linux app · Rust · MIT', es: 'App para Linux · Rust · MIT' },
     text: {
       en: 'It listens to a meeting and leaves the notes in a Markdown file. The audio and the notes stay on your computer.',
@@ -61,6 +69,8 @@ export const projects: Project[] = [
   {
     id: 'coti',
     name: 'Coti',
+    made: 'TypeScript',
+    star: [36, 26, 42, 61],
     facts: { en: 'Web app · TypeScript, Next.js · MIT', es: 'App web · TypeScript, Next.js · MIT' },
     text: {
       en: 'A painter or a plumber sends a photo and a voice note about the job, and gets back a quote ready for WhatsApp. We made it at the Deskathon in Guadalajara and came 6th out of 207 teams.',
@@ -74,6 +84,8 @@ export const projects: Project[] = [
   {
     id: 'ecotienda',
     name: 'EcoTienda',
+    made: 'TypeScript',
+    star: [71, 37, 68, 25],
     facts: { en: 'Web app · TypeScript, Next.js, Supabase', es: 'App web · TypeScript, Next.js, Supabase' },
     text: {
       en: 'A solar panel company runs its work on this: quotes, site visits and the paperwork for each installation, wiring diagram included. I build it with a teammate, and 10 to 15 people use it every day.',
@@ -90,6 +102,8 @@ export const projects: Project[] = [
   {
     id: 'verbatim',
     name: 'Verbatim',
+    made: 'TypeScript',
+    star: [85, 27, 73, 38],
     facts: { en: 'Web app · TypeScript, Next.js · MIT', es: 'App web · TypeScript, Next.js · MIT' },
     text: {
       en: 'It reads a pile of legal PDFs and fills in the form a lawyer has to sign. The code looks up every quote on its page, and if it isn’t there, the answer gets flagged. I made this one alone, for a hackathon.',
@@ -124,12 +138,13 @@ export const copy = {
     description: 'Software developer in Chihuahua, Mexico. I build tools I wish existed, in Rust and TypeScript, with the code on GitHub.',
     imageAlt: 'The hills of Chihuahua under the moon, drawn with characters, above the name Sebastián Valenzuela',
     intro: 'I build tools I wish existed.',
-    what: 'Native apps in Rust and web apps in TypeScript. The code is on GitHub.',
+    what: 'Native apps in Rust and web apps in TypeScript. The code is on',
     pause: 'pause sky',
     resume: 'resume sky',
     status: 'I’m studying systems engineering in Chihuahua, Mexico.',
     nowIn: 'Now, in',
     now: 'I’m still building Coti. Each business now has its own account; next is paying the deposit online.',
+    site: 'Site',
     projects: 'Projects',
     story: 'how it was made',
     case: 'case study',
@@ -148,7 +163,7 @@ export const copy = {
     copy: 'copy',
     copied: 'copied',
     copyLabel: 'Copy email address',
-    view: 'This is the sky over Chihuahua right now, seen from downtown: the hills, stars and planets are where they should be. The disc isn’t: I put it in the middle on purpose. At night it’s the Moon in today’s phase, and by day it’s the Sun.',
+    view: 'This is the sky over Chihuahua right now, seen from downtown: the hills, stars and planets are where they should be. The disc isn’t: I put it in the middle on purpose. At night it’s the Moon in today’s phase, and by day it’s the Sun. The violet stars are my projects.',
     clock: 'Local time there:',
   },
   es: {
@@ -156,12 +171,13 @@ export const copy = {
     description: 'Desarrollador de software en Chihuahua, México. Hago las herramientas que me gustaría que existieran, en Rust y TypeScript, con el código en GitHub.',
     imageAlt: 'Los cerros de Chihuahua bajo la luna, dibujados con caracteres, sobre el nombre Sebastián Valenzuela',
     intro: 'Hago las herramientas que me gustaría que existieran.',
-    what: 'Apps nativas en Rust y apps web en TypeScript. El código está en GitHub.',
+    what: 'Apps nativas en Rust y apps web en TypeScript. El código está en',
     pause: 'pausar cielo',
     resume: 'reanudar cielo',
     status: 'Estudio Ingeniería en Sistemas en Chihuahua.',
     nowIn: 'Ahora, en',
     now: 'sigo con Coti. Ya hay una cuenta para cada negocio y lo que sigue es que el anticipo se pague en línea.',
+    site: 'Sitio',
     projects: 'Proyectos',
     story: 'cómo se hizo',
     case: 'caso de estudio',
@@ -180,7 +196,7 @@ export const copy = {
     copy: 'copiar',
     copied: 'copiado',
     copyLabel: 'Copiar correo',
-    view: 'Es el cielo de Chihuahua en este momento, visto desde el centro: los cerros, las estrellas y los planetas están en su lugar. El disco no, ese lo puse en medio a propósito: de noche es la luna con la fase de hoy y de día es el sol.',
+    view: 'Es el cielo de Chihuahua en este momento, visto desde el centro: los cerros, las estrellas y los planetas están en su lugar. El disco no, ese lo puse en medio a propósito: de noche es la luna con la fase de hoy y de día es el sol. Las estrellas moradas son mis proyectos.',
     clock: 'Hora de allá:',
   },
 } satisfies Record<Lang, Record<string, string>>;

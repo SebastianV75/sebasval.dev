@@ -52,7 +52,7 @@ const schema = {
   <main class="wrap">
     <header>
       <div>
-        <h1 class="title">{project.name}</h1>
+        <h1 class="title" style={`view-transition-name:${id}-name`}>{project.name}</h1>
         <p class="lead">{story.data.lead}</p>
         <p class="quiet">{story.data.facts}</p>
         <p class="links">
@@ -90,6 +90,9 @@ const schema = {
     align-items: start;
     gap: 2rem 2.5rem;
     padding-top: clamp(2.5rem, 8svh, 5rem);
+  }
+  h1 {
+    width: fit-content;
   }
   .lead {
     margin-top: 1.25rem;

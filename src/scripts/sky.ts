@@ -6,6 +6,7 @@ import { fromChihuahua, planets, sun } from './orbit';
  * The sky over Chihuahua, looking from the east around to the south, drawn with characters on a canvas grid.
  * The skyline comes from elevation data; stars and planets are placed for this moment, and the light follows the real Sun.
  * Only the disc is staged: Moon by night and Sun by day, always near the middle.
+ * The projects are a constellation over it: their stars are links in the page, and the line between them is drawn here.
  * Every frame computes what each cell should show and repaints only the cells that changed.
  */
 
@@ -120,10 +121,12 @@ function ridgeGlyph(y: number, nextY: number): string {
   return inside < 0.3 ? '\u00af' : inside < 0.68 ? '-' : '_';
 }
 
-export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: string) {
+export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: string, guides: readonly HTMLElement[]) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  /** Same width at which Home.astro moves the stars. In rem, so it also follows the reader's text size. */
+  const compact = matchMedia('(width < 50rem)');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let cycle = moonCycle(new Date());
   let sky = skyNow(new Date(), lang);
@@ -132,6 +135,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   let rows = 0;
   let cw = 0; // cell size in device pixels
   let ch = 0;
+  let narrow = false;
   let dpr = 1;
   let painted = new Int32Array(0);
   let near = new Float32Array(0);
@@ -144,6 +148,19 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   const labels: { text: string; col: number; row: number; x: number; y: number; reach: number; always: boolean; lit: number }[] = [];
   const lettering = new Map<number, { glyph: string; lit: number; always: boolean }>();
 
+  /** Cells of the constellation: 0 is free sky, ROOM is kept empty behind a name, and the rest is the line, numbered from 1. */
+  let thread = new Uint16Array(0);
+  let threadLength = 0;
+  /** Character of each numbered step. */
+  let strokes: string[] = [];
+  const ROOM = 0xffff;
+  /** Where each project's star falls along the line. */
+  let knots: number[] = [];
+  /** The project being pointed at or focused, and how lit the line around it is. */
+  let guide = -1;
+  let guided = -1;
+  let guideLit = 0;
+
   /** Seconds the scene has been moving. It stops while paused, so resuming continues from the same place. */
   let clock = 0;
   let paused = false;
@@ -155,6 +172,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   function layout() {
     const box = host.getBoundingClientRect();
     dpr = Math.min(devicePixelRatio || 1, 2);
+    narrow = compact.matches;
     const size = box.width < 640 ? 9 : 10.5;
     cw = Math.round(size * 0.6 * dpr);
     ch = Math.round(size * 1.14 * dpr);
@@ -170,8 +188,51 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     painted = new Int32Array(cols * rows);
     near = Float32Array.from({ length: cols + 1 }, (_, c) => ridge(NEAR, c / cols) * rows);
     far = Float32Array.from({ length: cols + 1 }, (_, c) => ridge(FAR, c / cols) * rows);
+    placeThread(box);
     placeNames();
   }
+
+  function placeThread(box: DOMRect) {
+    thread = new Uint16Array(cols * rows);
+    threadLength = 0;
+    strokes = [''];
+    knots = [];
+    const toCell = (x: number, y: number) => [Math.floor(((x - box.left) * dpr) / cw), Math.floor(((y - box.top) * dpr) / ch)] as const;
+    const at = guides.map((el) => {
+      const star = el.firstElementChild!.getBoundingClientRect();
+      return toCell(star.left + star.width / 2, star.top + star.height / 2);
+    });
+    at.forEach(([col, row], i) => {
+      const [toCol, toRow] = at[i + 1] ?? [col, row];
+      knots.push(threadLength);
+      const steps = Math.max(Math.abs(toCol - col), Math.abs(toRow - row));
+      for (let step = 0; step < steps; step++) {
+        threadLength++;
+        const c = Math.round(col + ((toCol - col) * step) / steps);
+        const r = Math.round(row + ((toRow - row) * step) / steps);
+        const turn = Math.round(row + ((toRow - row) * (step + 1)) / steps) - r;
+        strokes.push(turn === 0 ? '-' : turn > 0 === toCol > col ? '\\' : '/');
+        // Dashes, or an unbroken line on a phone, where the stars are only a few cells apart.
+        if (!narrow && step % 2 && turn === 0) continue;
+        if (c >= 0 && c < cols && r >= 0 && r < rows) thread[r * cols + c] = threadLength;
+      }
+    });
+    // Only the letters keep the sky away: the link around them is larger, and would hide short lines whole.
+    for (const text of guides.flatMap((el) => [...el.children])) {
+      const room = text.getBoundingClientRect();
+      if (!room.width) continue;
+      const inset = room.height / 4;
+      const [left, top] = toCell(room.left - 4, room.top + inset);
+      const [right, bottom] = toCell(room.right + 4, room.bottom - inset);
+      for (let r = Math.max(0, top); r <= Math.min(rows - 1, bottom); r++) thread.fill(ROOM, r * cols + Math.max(0, left), r * cols + Math.min(cols, right + 1));
+    }
+  }
+
+  /** Whether a name would run into one of the projects. */
+  const isTaken = (label: { text: string; col: number; row: number }) => {
+    const start = label.row * cols + label.col;
+    return thread.subarray(start, start + label.text.length).includes(ROOM);
+  };
 
   /** The disc in the middle: Moon by night; by day the Sun, which rises and sets behind the hills. */
   function disc() {
@@ -180,7 +241,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     const r = Math.min(W * 0.13, H * 0.17);
     const isSun = sky.sunAltitude > -1.5;
     const up = isSun ? smooth(sky.sunAltitude, -4, 16) : 1;
-    return { x: W * (cols < 90 ? 0.5 : 0.58), y: H * (0.36 + (1 - up) * 0.5), r, isSun };
+    return { x: W * (narrow ? 0.5 : 0.58), y: H * (0.36 + (1 - up) * 0.5), r, isSun };
   }
 
   function placeNames() {
@@ -226,6 +287,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
         lit: lit.get(hill.name) ?? 0,
       });
     }
+    labels.splice(0, labels.length, ...labels.filter((label) => !isTaken(label)));
   }
 
   function draw(now: number) {
@@ -233,7 +295,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     // Standing still, the scene is always past its entrance.
-    clock = calm ? Math.max(clock, 2) : clock + dt;
+    clock = calm ? Math.max(clock, 3) : clock + dt;
     const t = clock;
 
     // Pointer light follows with a short lag so it feels like it has weight.
@@ -251,6 +313,13 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
         lettering.set(label.row * cols + label.col + i, { glyph, lit: label.lit, always: label.always }),
       );
     }
+
+    if (guide >= 0) guided = guide;
+    guideLit = clamp(guideLit + (calm ? 1 : dt / 0.18) * (guide >= 0 ? 1 : -1));
+    const litFrom = knots[guided - 1] ?? knots[guided] ?? 0;
+    const litTo = knots[guided + 1] ?? threadLength;
+    /** The line is drawn star by star once the sky is in place. */
+    const drawn = calm ? threadLength : smooth(t, 1.3, 2.9) * threadLength;
 
     const reveal = calm ? 2 : easeOut(clamp(t / 1.9)) * 1.35;
     const { x: moonX, y: moonY, r: moonR, isSun } = disc();
@@ -369,7 +438,19 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
           }
         }
 
-        if (open) {
+        const link = thread[i]!;
+        if (link === ROOM) {
+          glyph = ' ';
+        } else if (open && link && link <= drawn && Math.hypot(px - moonX, py - moonY) > moonR * 1.15) {
+          const near = guideLit && link > litFrom && link <= litTo ? guideLit : 0;
+          // The tip shines while the line is being drawn.
+          const tip = drawn < threadLength ? clamp(1 - (drawn - link) / 14) : 0;
+          glyph = strokes[link]!;
+          ink = inkIndex.violet;
+          level = 0.6 + Math.max(near, tip) * 0.4;
+        }
+
+        if (open && link !== ROOM) {
           for (const star of planted) {
             const age = calm ? 1 : (now - star.at) / 1000;
             if (star.col === col && star.row === row) {
@@ -389,7 +470,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
         }
 
         // The pointer lights a hidden dot grid and tints whatever it touches.
-        if (light.power > 0.02) {
+        if (light.power > 0.02 && link !== ROOM) {
           const d = Math.hypot(px - light.x, py - light.y) / reach;
           if (d < 1) {
             const glow = (1 - d) ** 1.6 * light.power;
@@ -486,6 +567,18 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     planted.push({ col, row, at: performance.now() });
     if (planted.length > 24) planted.shift();
     if (isCalm()) refresh();
+  });
+
+  guides.forEach((el, i) => {
+    const point = (on: boolean) => () => {
+      if (on) guide = i;
+      else if (guide === i) guide = guides.findIndex((other) => other.matches(':focus-visible, :hover'));
+      if (isCalm()) refresh();
+    };
+    el.addEventListener('pointerenter', point(true));
+    el.addEventListener('focus', point(true));
+    el.addEventListener('pointerleave', point(false));
+    el.addEventListener('blur', point(false));
   });
 
   new IntersectionObserver(([entry]) => {
