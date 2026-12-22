@@ -30,17 +30,17 @@ twoup reply --repo harbor-web --pr 512
 
 Recibe “approved”, “merged” si le hice merge desde Twoup, o “changes” con un cambio pedido por línea. Si todavía no decido, recibe “waiting”.
 
-Con GitHub conectado, desde la ventana también puedo actuar sobre el pull request: hacer merge de los míos, y aprobar o pedir cambios en los de otras personas.
+Con GitHub conectado, desde la ventana también puedo actuar en GitHub: hacer merge de mis pull requests, y aprobar o pedir cambios en los que esperan mi revisión.
 
 ## Decisiones
 
 | Decisión | Qué se gana |
 | --- | --- |
 | La app y el agente se comunican por una carpeta de la computadora | Sin cuenta, sin servidor y sin telemetría. Lo puede usar cualquier agente que corra un comando. |
-| Cada respuesta guarda la revisión que vi | Si el agente manda una revisión nueva, mi “approved” anterior ya no cuenta. Un push por sí solo no lo cancela. |
+| Cada respuesta guarda la revisión que vi | Si el agente manda una revisión nueva, mi “approved” anterior ya no cuenta. En un pull request mío, un push por sí solo no lo cancela. |
 | El agente puede marcar lo que cambió. Si no lo hace, Twoup compara las capturas y marca hasta cinco zonas | No tengo que andar buscando el cambio. Si esa comparación no encuentra nada, le avisa al agente para que revise las capturas. |
 | Las páginas se capturan en un navegador basado en Chromium ya instalado, con el perfil vacío | Mis sesiones y cookies quedan fuera. Una página que pide iniciar sesión se tiene que mandar como imagen. |
-| GitHub se lee y se escribe con `gh`, su herramienta de terminal | Twoup nunca ve el token y solo escribe lo que decido en la ventana. La lista se actualiza una vez por minuto como máximo, y nada si la ventana está oculta. |
+| Los pull requests se leen y se escriben con `gh`, la herramienta de terminal de GitHub | Twoup nunca ve el token y solo escribe lo que decido en la ventana. La lista se actualiza una vez por minuto como máximo, y nada si la ventana está oculta. |
 | Lo que va a GitHub espera diez segundos, y el pull request se vuelve a leer justo antes de enviarlo | Mientras tanto puedo deshacerlo. Si hay commits nuevos, cambió la rama destino o apareció un motivo para no hacer merge, no se manda nada. |
 
 ## Que sea rápido
