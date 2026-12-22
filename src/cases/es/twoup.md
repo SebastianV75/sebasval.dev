@@ -28,7 +28,9 @@ Yo comparo las dos capturas en la ventana y contesto. El agente lee la respuesta
 twoup reply --repo harbor-web --pr 512
 ```
 
-Recibe “approved”, o “changes” con un cambio pedido por línea. Si todavía no decido, recibe “waiting”.
+Recibe “approved”, “merged” si le hice merge desde Twoup, o “changes” con un cambio pedido por línea. Si todavía no decido, recibe “waiting”.
+
+Con GitHub conectado, desde la ventana también puedo actuar sobre el pull request: hacer merge de los míos, y aprobar o pedir cambios en los de otras personas.
 
 ## Decisiones
 
@@ -38,7 +40,8 @@ Recibe “approved”, o “changes” con un cambio pedido por línea. Si todav
 | Cada respuesta guarda la revisión que vi | Si el agente manda una revisión nueva, mi “approved” anterior ya no cuenta. Un push por sí solo no lo cancela. |
 | El agente puede marcar lo que cambió. Si no lo hace, Twoup compara las capturas y marca hasta cinco zonas | No tengo que andar buscando el cambio. Si esa comparación no encuentra nada, le avisa al agente para que revise las capturas. |
 | Las páginas se capturan en un navegador basado en Chromium ya instalado, con el perfil vacío | Mis sesiones y cookies quedan fuera. Una página que pide iniciar sesión se tiene que mandar como imagen. |
-| GitHub se lee con `gh`, su herramienta de terminal | Twoup nunca ve el token. La lista se actualiza una vez por minuto como máximo, y nada si la ventana está oculta. |
+| GitHub se lee y se escribe con `gh`, su herramienta de terminal | Twoup nunca ve el token y solo escribe lo que decido en la ventana. La lista se actualiza una vez por minuto como máximo, y nada si la ventana está oculta. |
+| Lo que va a GitHub espera diez segundos, y el pull request se vuelve a leer justo antes de enviarlo | Mientras tanto puedo deshacerlo. Si hay commits nuevos, cambió la rama destino o apareció un motivo para no hacer merge, no se manda nada. |
 
 ## Que sea rápido
 
@@ -55,8 +58,9 @@ Con 20 pull requests con capturas reales, pasar al siguiente tardó de 5.1 a 5.6
 ## Lo que falta
 
 - Una versión para descargar. Por ahora se compila con `cargo`.
-- Escribir en GitHub. Aprobar en Twoup le avisa al agente; no aprueba el pull request ni le hace merge.
-- Los hallazgos, la revisión de lo pedido contra el resultado, las líneas de tiempo y el merge solo existen en los pull requests de ejemplo que trae la app.
+- Deshacer lo enviado. Cuando un merge o una revisión llega a GitHub, Twoup no puede revertirlo.
+- Pedir cambios en un pull request mío le llega al agente, no a GitHub. Las capturas tampoco se publican ahí.
+- Los hallazgos, la revisión de lo pedido contra el resultado y las líneas de tiempo solo existen en los pull requests de ejemplo que trae la app.
 - Lo pedido, las páginas o imágenes a comparar y los números los manda el agente. Twoup no los verifica.
 - El agente tiene que correr en la misma computadora que la app.
 - Nadie ha probado la ventana a mano en una Mac. Las pruebas automáticas sí corren en macOS.
