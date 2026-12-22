@@ -49,14 +49,14 @@ With 200 pull requests in the inbox, moving to the next one already fit in a 60�
 | Comparing two 2880 × 1800 captures with a small change | 13.9 ms | 0.96 ms |
 | Size of the program | 52 MiB | 35 MiB |
 
-With 20 pull requests with real captures, a later test gave 5.1 to 5.6 ms. The method and the rest of the measurements are in [the performance notes](https://github.com/SebastianV75/twoup/blob/main/docs/PERFORMANCE.md).
+With 20 pull requests with real captures, moving to the next one took 5.1 to 5.6 ms in a later test (95th percentile). The method and the rest of the measurements are in [the performance notes](https://github.com/SebastianV75/twoup/blob/main/docs/PERFORMANCE.md).
 
 ## What’s missing
 
 - A release to download. For now, it’s built with `cargo`.
 - Writing to GitHub. Approving in Twoup tells the agent; it doesn’t approve or merge the pull request.
 - Findings, the check of the request against the result, timelines and merging only exist in the sample pull requests that come with the app.
-- The request, the captures and the numbers come from the agent. Twoup doesn’t verify them.
+- The request, the pages or images to compare, and the numbers come from the agent. Twoup doesn’t verify them.
 - The agent has to run on the same computer as the app.
 - Nobody has tried the window by hand on a Mac yet. The automated tests do run on macOS.
 - Nobody has tried it with a real screen reader yet. So far, accessibility has only been checked in the tree the app exposes.

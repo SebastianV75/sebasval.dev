@@ -49,14 +49,14 @@ Con 200 pull requests en la bandeja, pasar al siguiente ya cabía en un cuadro a
 | Comparar dos capturas de 2880 × 1800 con un cambio pequeño | 13.9 ms | 0.96 ms |
 | Tamaño del programa | 52 MiB | 35 MiB |
 
-Con 20 pull requests con capturas reales, una prueba posterior dio de 5.1 a 5.6 ms. El método y las demás mediciones están en [las notas de rendimiento](https://github.com/SebastianV75/twoup/blob/main/docs/PERFORMANCE.md), en inglés.
+Con 20 pull requests con capturas reales, pasar al siguiente tardó de 5.1 a 5.6 ms en una prueba posterior (percentil 95). El método y las demás mediciones están en [las notas de rendimiento](https://github.com/SebastianV75/twoup/blob/main/docs/PERFORMANCE.md), en inglés.
 
 ## Lo que falta
 
 - Una versión para descargar. Por ahora se compila con `cargo`.
 - Escribir en GitHub. Aprobar en Twoup le avisa al agente; no aprueba el pull request ni le hace merge.
 - Los hallazgos, la revisión de lo pedido contra el resultado, las líneas de tiempo y el merge solo existen en los pull requests de ejemplo que trae la app.
-- Lo pedido, las capturas y los números los manda el agente. Twoup no los verifica.
+- Lo pedido, las páginas o imágenes a comparar y los números los manda el agente. Twoup no los verifica.
 - El agente tiene que correr en la misma computadora que la app.
 - Nadie ha probado la ventana a mano en una Mac. Las pruebas automáticas sí corren en macOS.
 - Nadie lo ha probado con un lector de pantalla real. Hasta ahora la accesibilidad solo se ha revisado en el árbol que expone la app.
