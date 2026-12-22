@@ -28,17 +28,20 @@ I compare both captures in the window and answer. The agent reads it:
 twoup reply --repo harbor-web --pr 512
 ```
 
-It gets “approved”, or “changes” with one request per line. If I haven’t decided, it gets “waiting”.
+It gets “approved”, “merged” if I merged the pull request from Twoup, or “changes” with one request per line. If I haven’t decided, it gets “waiting”.
+
+With GitHub connected, I can also act on GitHub from the window: merge my own pull requests, and approve or request changes on the ones waiting for my review.
 
 ## Decisions
 
 | Decision | What it gives |
 | --- | --- |
 | The app and the agent talk through a folder on the computer | No account, no server, no telemetry. Any agent that can run a command can use it. |
-| Every answer keeps the revision I looked at | If the agent sends a new revision, my old “approved” no longer counts. A push alone doesn’t cancel it. |
+| Every answer keeps the revision I looked at | If the agent sends a new revision, my old “approved” no longer counts. On my own pull request, a push alone doesn’t cancel it. |
 | The agent can mark what changed. If it doesn’t, Twoup compares the captures and outlines up to five areas | I don’t have to hunt for the change. If that comparison finds nothing, it tells the agent to check the captures. |
 | Pages are captured in an installed Chromium-based browser, with an empty profile | My sessions and cookies stay out. A page behind a login has to be sent as an image. |
-| GitHub is read through `gh`, its command-line tool | Twoup never sees the token. The list refreshes at most once a minute, and not at all with the window hidden. |
+| Pull requests are read and written through `gh`, GitHub’s command-line tool | Twoup never sees the token, and writes only what I decide in the window. The list refreshes at most once a minute, and not at all with the window hidden. |
+| What goes to GitHub waits ten seconds, and the pull request is read again right before sending | I can undo it meanwhile. If there are new commits, the target branch changed or there’s a new reason not to merge, nothing is sent. |
 
 ## Making it fast
 
@@ -55,8 +58,9 @@ With 20 pull requests with real captures, moving to the next one took 5.1 to 5.6
 ## What’s missing
 
 - A release to download. For now, it’s built with `cargo`.
-- Writing to GitHub. Approving in Twoup tells the agent; it doesn’t approve or merge the pull request.
-- Findings, the check of the request against the result, timelines and merging only exist in the sample pull requests that come with the app.
+- Undoing what was sent. Once a merge or a review reaches GitHub, Twoup can’t take it back.
+- Asking for changes on my own pull request reaches the agent, not GitHub. Captures aren’t published there either.
+- Findings, the check of the request against the result and timelines only exist in the sample pull requests that come with the app.
 - The request, the pages or images to compare, and the numbers come from the agent. Twoup doesn’t verify them.
 - The agent has to run on the same computer as the app.
 - Nobody has tried the window by hand on a Mac yet. The automated tests do run on macOS.

@@ -40,8 +40,8 @@ export const projects: Project[] = [
       es: 'App para Linux y macOS · Rust · MIT',
     },
     text: {
-      en: 'Coding agents open pull requests faster than anyone can read them. Mine sends Twoup a before and an after; I approve or ask for changes there, and the agent reads my answer. There’s no release yet: for now, you build it from the code.',
-      es: 'Los agentes abren pull requests más rápido de lo que alguien puede leerlos. El mío le manda a Twoup un antes y un después; ahí apruebo o pido cambios, y el agente lee mi respuesta. Aún no hay versión para descargar: por ahora se compila desde el código.',
+      en: 'Coding agents open pull requests faster than anyone can read them. Mine sends Twoup a before and an after; from there I can merge the pull request or ask for changes, and the agent reads my answer. There’s no release yet: for now, you build it from the code.',
+      es: 'Los agentes abren pull requests más rápido de lo que alguien puede leerlos. El mío le manda a Twoup un antes y un después; desde ahí puedo hacer merge del pull request o pedir cambios, y el agente lee mi respuesta. Aún no hay versión para descargar: por ahora se compila desde el código.',
     },
     piece: {
       en: 'Sample pull request in Twoup: a cart before and after, with the new pay button marked, and the answer “approved” in the terminal',
