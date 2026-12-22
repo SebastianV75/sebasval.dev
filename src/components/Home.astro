@@ -221,7 +221,7 @@ const schema = {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 0.25rem 1.5rem;
+    gap: 0.5rem 1.5rem;
     padding-top: 1.5rem;
     font-size: 0.9375rem;
     /* Its gaps must not cover the stars under it. */
@@ -235,6 +235,8 @@ const schema = {
   }
   /* The sky is behind these: a night outline keeps the letters apart from stars and moon. */
   .bar :is(a, button) {
+    /* When the menu wraps, a line is not covered by the pointer area of the one above. */
+    position: relative;
     align-self: start;
     margin-top: -0.25rem;
     padding-block: 0.25rem;
@@ -244,6 +246,7 @@ const schema = {
   /* The projects are a constellation: sky.ts draws the line between these stars and leaves room for their names. */
   .stars a {
     position: absolute;
+    z-index: 1;
     left: var(--x);
     top: var(--y);
     display: grid;
@@ -475,8 +478,8 @@ const schema = {
     .stars a {
       /* Large text moves the name left instead of off the screen: a letter is 0.6em, and the star takes a bit over two. */
       left: min(var(--nx), 100% - (var(--length) + 2.25) * 0.6em);
-      /* With large text the menu takes up to three lines: the whole figure moves down, from its highest star at 25%. */
-      top: calc(var(--ny) + max(0px, 7.25rem - 25%));
+      /* The menu takes up to three lines with large text: the whole figure moves down. */
+      top: calc(var(--ny) + clamp(0px, (1rem - 16px) * 14, 112px));
       column-gap: 0.3rem;
       font-size: 0.8125rem;
     }
