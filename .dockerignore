@@ -7,3 +7,5 @@ dist
 .github
 playwright-report
 test-results
+playwright.config.ts
+tests

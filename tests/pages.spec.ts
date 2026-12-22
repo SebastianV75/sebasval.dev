@@ -12,7 +12,7 @@ test('the sitemap has every page, in both languages', () => {
   expect(spanish.map((path) => path.slice(3)).sort()).toEqual(english.sort());
 });
 
-for (const path of pages) {
+for (const path of [...pages, '/404.html']) {
   for (const width of [360, 768, 1440]) {
     test(`${path} loads, fits and is accessible at ${width}px`, async ({ page }) => {
       const errors: string[] = [];

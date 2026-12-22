@@ -51,9 +51,12 @@ for (const { path, pause, resume } of HOMES) {
     await expect(page.locator('[data-pause]')).not.toHaveAttribute('hidden');
     await expect(page.locator('[data-pause]')).toBeHidden();
     const before = await sky(page);
-    await page.locator('article').first().hover();
+    for (const piece of await page.locator('article pre').all()) {
+      await piece.hover();
+      // Counted at once: some of these animations end in under half a second.
+      expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    }
     await page.waitForTimeout(500);
     expect(await sky(page)).toBe(before);
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   });
 }
