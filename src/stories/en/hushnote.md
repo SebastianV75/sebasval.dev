@@ -1,5 +1,5 @@
 ---
-lead: It listens to a meeting and leaves the notes in a Markdown file. Recording, transcribing and summarizing all happen on your computer.
+lead: It listens to a meeting and leaves the notes in a Markdown file. Recording and transcribing happen on your computer, and so does the summary unless you pick another service.
 facts: Since November 17, 2026. My own project, written in Rust, for Linux. It’s at version 0.2.4.
 ---
 
@@ -7,7 +7,7 @@ facts: Since November 17, 2026. My own project, written in Rust, for Linux. It�
 
 I wanted to record my classes and my calls and keep the notes. That’s what I use it for, at school and day to day.
 
-Most transcribers send the audio to a server and send a summary back. But transcribing isn’t such heavy work: a light model can do it on your computer. Hushnote does all three things there: recording, transcribing and summarizing. It asks for no account. Each meeting ends up as a `.md` file in `~/Documents/Hushnote`, which any editor can open.
+Most transcribers send the audio to a server and send a summary back. But transcribing isn’t such heavy work: a light model can do it on your computer. By default, Hushnote does all three things there: recording, transcribing and summarizing. It asks for no account. Each meeting ends up as a `.md` file in `~/Documents/Hushnote`, which any editor can open.
 
 ## How it works
 
@@ -28,9 +28,9 @@ Transcription uses Parakeet v3 for Spanish and Parakeet Unified English for Engl
 
 - The model download, once, from Hugging Face, with each file’s sha256 checked.
 - A check for a new version on GitHub, once a day. It can be turned off; if it fails, it says nothing and the app carries on.
-- The summary with Claude, Codex or OpenCode, only if the user picks one. It’s for people who already pay for a subscription and don’t want to use the local model. Those three receive the transcript, and the interface says so.
+- The summary with Claude, Codex or OpenCode, only if the user picks one. It’s for people who don’t want to use the local model: Claude and Codex use the subscription they already have, and OpenCode has free models. Those three receive the transcript, as the interface says, and also the notes the user wrote.
 
-With the local model, which is the default, the audio, the transcript and the summary don’t leave.
+With the local model, which is the default, the audio, the transcript, the notes and the summary don’t leave.
 
 ## It guessed the language wrong
 
