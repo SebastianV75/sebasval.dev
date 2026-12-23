@@ -28,7 +28,7 @@ La transcripción usa Parakeet v3 para español y Parakeet Unified English para 
 
 - La descarga de los modelos, una vez, desde Hugging Face y con la suma sha256 de cada archivo.
 - Una revisión de versión nueva en GitHub, una vez al día. Se puede apagar; si falla, no avisa y la app sigue igual.
-- El resumen con Claude, Codex u OpenCode, solo si el usuario lo escoge. Sirve para quien ya paga una suscripción y no quiere usar el modelo local. Esos tres reciben la transcripción, y la interfaz lo dice.
+- El resumen con Claude, Codex u OpenCode, solo si el usuario lo escoge. Sirve para quien ya paga una suscripción y no quiere usar el modelo local. Esos tres reciben la transcripción, como lo dice la interfaz, y también las notas que escribiste.
 
 Con el modelo local, que es lo que viene por defecto, el audio, la transcripción y el resumen no salen.
 

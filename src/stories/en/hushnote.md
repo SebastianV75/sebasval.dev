@@ -28,7 +28,7 @@ Transcription uses Parakeet v3 for Spanish and Parakeet Unified English for Engl
 
 - The model download, once, from Hugging Face, with each file’s sha256 checked.
 - A check for a new version on GitHub, once a day. It can be turned off; if it fails, it says nothing and the app carries on.
-- The summary with Claude, Codex or OpenCode, only if the user picks one. It’s for people who already pay for a subscription and don’t want to use the local model. Those three receive the transcript, and the interface says so.
+- The summary with Claude, Codex or OpenCode, only if the user picks one. It’s for people who already pay for a subscription and don’t want to use the local model. Those three receive the transcript, as the interface says, and also the notes you wrote.
 
 With the local model, which is the default, the audio, the transcript and the summary don’t leave.
 

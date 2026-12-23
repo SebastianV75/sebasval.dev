@@ -28,7 +28,7 @@ Yo comparo las dos capturas en la ventana y contesto. El agente lee la respuesta
 twoup reply --repo harbor-web --pr 512
 ```
 
-Recibe “approved”, “merged” si le hice merge desde Twoup, o “changes” con un cambio pedido por línea. Si todavía no decido, recibe “waiting”. Cuando el agente trabaja en T3 Code, los cambios que pido llegan solos a su hilo.
+Recibe “approved”, “merged” si le hice merge desde Twoup, o “changes” con un cambio pedido por línea. Si todavía no decido, recibe “waiting”. Cuando el agente trabaja en T3 Code, Twoup también manda los cambios que pido a su hilo, si puede saber cuál es.
 
 Con GitHub conectado, desde la ventana también puedo actuar en GitHub: hacer merge de mis pull requests, y aprobar o pedir cambios en los que esperan mi revisión.
 
@@ -36,7 +36,7 @@ Con GitHub conectado, desde la ventana también puedo actuar en GitHub: hacer me
 
 | Decisión | Qué se gana |
 | --- | --- |
-| La app y el agente se comunican por una carpeta de la computadora | Sin cuenta, sin servidor y sin telemetría. Lo puede usar cualquier agente que corra un comando. Por su cuenta, la app solo busca en GitHub si hay versión nueva, una vez al día, y se puede apagar. |
+| La app y el agente se comunican por una carpeta de la computadora | Sin cuenta, sin servidor y sin telemetría. Lo puede usar cualquier agente que corra un comando. Sin GitHub conectado, la app solo usa internet para buscar si hay versión nueva, más o menos una vez al día, y se puede apagar. |
 | Cada respuesta guarda la revisión que vi | Si el agente manda una revisión nueva, mi “approved” anterior ya no cuenta. En un pull request mío, un push por sí solo no lo cancela. |
 | El agente puede marcar lo que cambió. Si no lo hace, Twoup compara las capturas y marca hasta cinco zonas | No tengo que andar buscando el cambio. Si esa comparación no encuentra nada, le avisa al agente para que revise las capturas. |
 | Las páginas se capturan en un navegador basado en Chromium ya instalado, con el perfil vacío | Mis sesiones y cookies quedan fuera. Una página que pide iniciar sesión se tiene que mandar como imagen. |
@@ -60,8 +60,8 @@ Con 20 pull requests con capturas reales, pasar al siguiente tardó de 5.1 a 5.6
 - Deshacer lo enviado. Cuando un merge o una revisión llega a GitHub, Twoup no puede revertirlo.
 - Pedir cambios en un pull request mío le llega al agente, no a GitHub. Las capturas tampoco se publican ahí.
 - Los hallazgos, la revisión de lo pedido contra el resultado y las líneas de tiempo solo existen en los pull requests de ejemplo que trae la app.
-- Lo pedido, las páginas o imágenes a comparar y los números los manda el agente. Twoup no los verifica.
+- Twoup no verifica lo que manda el agente: lo pedido, las páginas o imágenes a comparar y los números. Si no manda lo pedido y el pull request está ligado a un issue de GitHub, muestra lo que dice el issue.
 - El agente tiene que correr en la misma computadora que la app.
 - Nadie ha probado a mano la ventana ni una actualización en una Mac. Las pruebas automáticas sí corren en macOS.
-- La descarga para Mac no está notarizada: macOS la bloquea la primera vez y hay que permitirla en Ajustes del Sistema.
+- La descarga para Linux necesita x86_64 y glibc 2.39 o más nueva. La de Mac necesita macOS 13 o más nuevo y no está notarizada: macOS la bloquea la primera vez y hay que permitirla en Ajustes del Sistema.
 - Nadie lo ha probado con un lector de pantalla real. Hasta ahora la accesibilidad solo se ha revisado en el árbol que expone la app.

@@ -62,8 +62,8 @@ export const projects: Project[] = [
     star: [26, 43, 11, 49],
     facts: { en: 'Linux app · Rust · MIT', es: 'App para Linux · Rust · MIT' },
     text: {
-      en: 'It listens to a meeting and leaves the notes in a Markdown file. The audio and the notes stay on your computer.',
-      es: 'Escucha la junta y deja las notas en un archivo Markdown. El audio y las notas no salen de tu computadora.',
+      en: 'It listens to a meeting and leaves the notes in a Markdown file. The audio stays on your computer, and so do the notes unless you pick Claude, Codex or OpenCode for the summary.',
+      es: 'Escucha la junta y deja las notas en un archivo Markdown. El audio no sale de tu computadora, y las notas tampoco, a menos que escojas Claude, Codex u OpenCode para el resumen.',
     },
     piece: { en: 'Markdown notes with decisions and action items', es: 'Notas en Markdown con decisiones y pendientes' },
     links: [download('hushnote'), code('hushnote')],
