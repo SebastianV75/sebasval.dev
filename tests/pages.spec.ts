@@ -28,10 +28,12 @@ for (const path of [...pages, '/404.html']) {
       await expect(page.locator('h1')).toHaveCount(1);
       await page.evaluate(() => document.fonts.ready);
 
-      const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect.soft(extra, 'sideways overflow in pixels').toBe(0);
+      const extra = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect.soft(await extra(), 'sideways overflow in pixels').toBe(0);
       const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
       expect.soft(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+      await page.addStyleTag({ content: 'html { font-size: 200% }' });
+      expect.soft(await extra(), 'sideways overflow in pixels with 200% text').toBe(0);
       expect(errors).toEqual([]);
     });
   }
