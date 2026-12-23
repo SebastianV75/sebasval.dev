@@ -27,6 +27,7 @@ interface Project {
 
 const github = 'https://github.com/SebastianV75';
 const open = (url: string): Link => ({ url, label: { en: 'open', es: 'abrir' } });
+const download = (repo: string): Link => ({ url: `${github}/${repo}/releases/latest`, label: { en: 'download', es: 'descargar' } });
 const code = (repo: string): Link => ({ url: `${github}/${repo}`, label: { en: 'code', es: 'código' } });
 
 export const projects: Project[] = [
@@ -40,14 +41,18 @@ export const projects: Project[] = [
       es: 'App para Linux y macOS · Rust · MIT',
     },
     text: {
-      en: 'Coding agents open pull requests faster than anyone can read them. Mine sends Twoup a before and an after; from there I can merge the pull request or ask for changes, and the agent reads my answer. There’s no release yet: for now, you build it from the code.',
-      es: 'Los agentes abren pull requests más rápido de lo que alguien puede leerlos. El mío le manda a Twoup un antes y un después; desde ahí puedo hacer merge del pull request o pedir cambios, y el agente lee mi respuesta. Aún no hay versión para descargar: por ahora se compila desde el código.',
+      en: 'Coding agents open pull requests faster than anyone can read them. Mine sends Twoup a before and an after; from there I can merge the pull request or ask for changes, and the agent reads my answer.',
+      es: 'Los agentes abren pull requests más rápido de lo que alguien puede leerlos. El mío le manda a Twoup un antes y un después; desde ahí puedo hacer merge del pull request o pedir cambios, y el agente lee mi respuesta.',
     },
     piece: {
       en: 'Sample pull request in Twoup: a cart before and after, with the new pay button marked, and the answer “approved” in the terminal',
       es: 'Pull request de ejemplo en Twoup: un carrito antes y después, con el nuevo botón de pago marcado, y la respuesta “approved” en la terminal',
     },
-    links: [code('twoup')],
+    links: [
+      download('twoup'),
+      { url: 'https://twoup.sebasval.dev', label: { en: 'website', es: 'sitio' } },
+      code('twoup'),
+    ],
     case: true,
   },
   {
@@ -61,10 +66,7 @@ export const projects: Project[] = [
       es: 'Escucha la junta y deja las notas en un archivo Markdown. El audio y las notas no salen de tu computadora.',
     },
     piece: { en: 'Markdown notes with decisions and action items', es: 'Notas en Markdown con decisiones y pendientes' },
-    links: [
-      { url: `${github}/hushnote/releases/latest`, label: { en: 'download', es: 'descargar' } },
-      code('hushnote'),
-    ],
+    links: [download('hushnote'), code('hushnote')],
     story: true,
   },
   {
