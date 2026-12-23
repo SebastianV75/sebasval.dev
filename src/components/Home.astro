@@ -341,7 +341,7 @@ const schema = {
   h2 {
     /* As wide as its letters, so it grows into the title of its page instead of fading over it. */
     width: fit-content;
-    font: 700 clamp(2.75rem, 2.2rem + 1.8vw, 3.5rem) / 1 var(--display);
+    font: 700 min(17vw, clamp(2.75rem, 2.2rem + 1.8vw, 3.5rem)) / 1 var(--display);
     margin-left: -0.03em;
     letter-spacing: -0.02em;
   }
@@ -381,6 +381,10 @@ const schema = {
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 0.75rem;
+  }
+  .email a {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   footer .quiet {
     max-width: 70ch;

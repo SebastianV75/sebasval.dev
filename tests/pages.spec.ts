@@ -13,7 +13,7 @@ test('the sitemap has every page, in both languages', () => {
 });
 
 for (const path of [...pages, '/404.html']) {
-  for (const width of [360, 768, 1440]) {
+  for (const width of [320, 768, 1440]) {
     test(`${path} loads, fits and is accessible at ${width}px`, async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));

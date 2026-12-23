@@ -25,7 +25,8 @@ const html = art[id]
 <style>
   /* OpenMono's box-drawing glyphs are exactly 1.25em tall, so lines join without gaps. */
   pre {
-    font: 400 clamp(0.5625rem, 3.1vw, 0.875rem) / 1.25 OpenMono, monospace;
+    /* A drawing 46 characters wide (27.6em): with large text on a phone it stops growing at the edge of the screen. */
+    font: 400 min(0.875rem, 3.1vw, (100vw - 2 * var(--gutter)) / 28) / 1.25 OpenMono, monospace;
     color: var(--moss);
   }
   pre :global(b) {
