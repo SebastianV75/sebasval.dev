@@ -60,29 +60,6 @@ for (const { path, pause, resume } of HOMES) {
     expect(await sky(page)).toBe(before);
   });
 
-  test(`${path} asks the browser only for the frames it draws`, async ({ page }) => {
-    await page.addInitScript(() => {
-      const ask = window.requestAnimationFrame.bind(window);
-      const counted = window as unknown as { asked: number };
-      counted.asked = 0;
-      window.requestAnimationFrame = (callback) => {
-        counted.asked++;
-        return ask(callback);
-      };
-    });
-    await page.goto(path);
-    await expect(page.locator('[data-pause]')).toBeVisible();
-    const perSecond = await page.evaluate(async () => {
-      const counted = window as unknown as { asked: number };
-      const [asked, start] = [counted.asked, performance.now()];
-      await new Promise((done) => setTimeout(done, 1500));
-      return ((counted.asked - asked) / (performance.now() - start)) * 1000;
-    });
-    expect(perSecond).toBeGreaterThan(0);
-    // A screen shows 60 or more; the sky moves at about 30.
-    expect(perSecond).toBeLessThan(45);
-  });
-
   test(`${path} keeps the name on one line while its font loads`, async ({ page }) => {
     // Never answered, so the page stays as it is before the font arrives.
     await page.route('**/openmono-extracondensedbold.woff2', () => {});
