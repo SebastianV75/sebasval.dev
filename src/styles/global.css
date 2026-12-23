@@ -59,6 +59,8 @@ body {
   color: var(--paper);
   font: 400 1rem/1.6 OpenMono, ui-monospace, monospace;
   font-variant-ligatures: none;
+  /* Only for a word that is wider than its line, as with large text on a phone. */
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -78,7 +80,8 @@ a {
 
 /* Shared titles: the page's name and the parts under it. */
 .title {
-  font: 700 clamp(3.25rem, 2.2rem + 4.6vw, 5.5rem) / 0.95 var(--display);
+  /* 17vw: with large text on a phone, a nine-letter name still fits on one line. */
+  font: 700 min(17vw, clamp(3.25rem, 2.2rem + 4.6vw, 5.5rem)) / 0.95 var(--display);
   /* Lines the letter up with the text below: its own margin grows with its size. */
   margin-left: -0.03em;
   letter-spacing: -0.02em;

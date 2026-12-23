@@ -107,6 +107,7 @@ const schema = {
   }
   /* The written part comes from Markdown, so its elements are styled from here. */
   .prose {
+    container-type: inline-size;
     padding-top: clamp(1.5rem, 5svh, 3rem);
   }
   .prose > :global(*) {
@@ -184,6 +185,9 @@ const schema = {
     text-align: left;
     vertical-align: top;
   }
+  .prose :global(:is(th, td):last-child) {
+    padding-right: 0;
+  }
   .prose :global(th) {
     color: var(--moss);
     font-weight: 400;
@@ -201,6 +205,14 @@ const schema = {
     padding-block: 0.25rem;
   }
 
+  /* Large text on a phone: the columns may split a word instead of leaving the screen. */
+  @container (width < 16rem) {
+    .prose :global(:is(th, td)) {
+      padding-right: 0.5rem;
+      hyphens: auto;
+      overflow-wrap: anywhere;
+    }
+  }
   @media (max-width: 30rem) {
     .prose :global(pre) {
       font-size: 0.8125rem;

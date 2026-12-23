@@ -18,6 +18,12 @@
 	@www host www.sebasval.dev
 	redir @www https://sebasval.dev{uri} 301
 
+	# Twoup solo tiene caso de estudio; su dirección corta lleva ahí. Temporal, por si luego tiene página propia.
+	redir /twoup /twoup/case-study/ 302
+	redir /twoup/ /twoup/case-study/ 302
+	redir /es/twoup /es/twoup/case-study/ 302
+	redir /es/twoup/ /es/twoup/case-study/ 302
+
 	root * /srv
 	encode zstd gzip
 	import seguridad
