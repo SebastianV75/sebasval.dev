@@ -84,11 +84,15 @@ for (const { path, pause, resume } of HOMES) {
   });
 
   test(`${path} keeps the name on one line while its font loads`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.route('**/openmono-extracondensedbold.woff2', (route) => route.abort());
-    await page.goto(path);
-    const lines = await page.locator('h1').evaluate((name) => name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight));
-    expect(Math.round(lines)).toBe(1);
+    // Never answered, so the page stays as it is before the font arrives.
+    await page.route('**/openmono-extracondensedbold.woff2', () => {});
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => [...document.fonts].some((font) => font.family.includes('Narrow Fallback') && font.status === 'loaded'));
+    for (const width of [720, 1100, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const lines = await page.locator('h1').evaluate((name) => name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight));
+      expect.soft(Math.round(lines), `lines at ${width}px`).toBe(1);
+    }
   });
 
   test(`${path} has a star for each project that leads to it`, async ({ page }) => {
