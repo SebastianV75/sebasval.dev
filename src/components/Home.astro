@@ -290,6 +290,8 @@ const schema = {
     margin-left: -0.03em;
     font: 700 calc(100cqi / 9.4) / 0.95 var(--display);
     letter-spacing: -0.02em;
+    /* It fits by a hair, so it may use some of the page's margin: otherwise rounding, or the font shown while this one loads, breaks it in two and pushes the page down. */
+    margin-right: -16px;
   }
   .lead {
     margin-bottom: 0.75rem;
