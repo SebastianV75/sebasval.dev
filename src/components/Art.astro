@@ -29,6 +29,13 @@ const html = art[id]
     font: 400 min(0.875rem, 3.1vw, (100vw - 2 * var(--gutter)) / 28) / 1.25 OpenMono, monospace;
     color: var(--moss);
   }
+  /* It's a picture made of letters: a reader who adds space between letters or lines still gets it whole. */
+  pre,
+  pre :global(*) {
+    letter-spacing: 0 !important;
+    word-spacing: 0 !important;
+    line-height: 1.25 !important;
+  }
   pre :global(b) {
     font-weight: 400;
     color: var(--paper);
