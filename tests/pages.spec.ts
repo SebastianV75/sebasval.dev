@@ -61,6 +61,13 @@ for (const path of [...pages, '/404.html']) {
       expect.soft(await splitWords(page), 'words split between lines in a table with 200% text').toEqual([]);
       await page.addStyleTag({ content: `html { font-size: 100% } ${SPACED}` });
       expect.soft(await extra(), 'sideways overflow in pixels with more space between letters').toBe(0);
+      if (width === 320) {
+        // Just under the smallest common phone, where tables are at their tightest before they stack.
+        for (const narrow of [344, 359]) {
+          await page.setViewportSize({ width: narrow, height: 900 });
+          expect.soft(await extra(), `sideways overflow in pixels at ${narrow}px with more space between letters`).toBe(0);
+        }
+      }
       expect(errors).toEqual([]);
     });
   }

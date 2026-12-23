@@ -207,7 +207,7 @@ const schema = {
   }
 
   /* A very narrow screen, or large text on a phone: the first cell takes a whole line and the others share the next one, or take their own if they don't fit. */
-  @container (width < 18rem) {
+  @container (width < 20rem) {
     .prose :global(:is(table, thead, tbody)) {
       display: block;
     }
