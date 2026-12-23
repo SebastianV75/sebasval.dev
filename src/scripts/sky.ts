@@ -167,6 +167,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   const isCalm = () => still.matches || paused;
   let last = 0;
   let frame = 0;
+  let timer = 0;
   let visible = true;
 
   function layout() {
@@ -518,9 +519,9 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     }
   }
 
+  /** About 30 frames a second. The browser does its own work for every frame asked for, even one with nothing new to draw, so the ones between are not asked for. */
   function loop(now: number) {
-    frame = requestAnimationFrame(loop);
-    if (now - last < 30) return;
+    timer = window.setTimeout(() => (frame = requestAnimationFrame(loop)), 25);
     draw(now);
   }
 
@@ -534,6 +535,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
 
   /** Runs the loop only while the scene is on screen; paused or with reduced motion it paints once per change. */
   function refresh() {
+    clearTimeout(timer);
     cancelAnimationFrame(frame);
     if (!visible || document.hidden) return;
     if (isCalm()) draw(performance.now());
