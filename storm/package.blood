@@ -1,0 +1,7 @@
+Package {
+    name: "storm"
+    version: "0.1.0"
+    entry: "storm.root"
+    toolchain: "0.0.22"
+    ffi: Ffi { symbols: ["sky_*"] }
+}

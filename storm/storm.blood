@@ -1,0 +1,351 @@
+/// The weather over the hills of Chihuahua, as an air simulation on the same grid the sky is
+/// drawn with. Humid air comes in, goes around the hills, thickens and rains. The caller owns all
+/// the memory: `air` holds LAYERS grids of cols x rows, one after another.
+namespace storm
+
+pub const LAYERS: u64 = 10
+/// Layers of `air`. The page reads CLOUD, RAIN, GLOW and BOLT; the rest is for the next step.
+const CLOUD: u64 = 0
+const RAIN: u64 = 1
+const GLOW: u64 = 2
+const BOLT: u64 = 3
+const U: u64 = 4
+const V: u64 = 5
+const P: u64 = 6
+const DIV: u64 = 7
+const TMP: u64 = 8
+const TMP2: u64 = 9
+
+@inline
+fn clamp(v: f32, lo: f32, hi: f32) -> f32 { if v < lo { lo } else if v > hi { hi } else { v } }
+
+@overflow(wrap)
+fn hash(x: i32, y: i32) -> f32 {
+    let h: u32 = (x + 101).to_u32() * 374761393 ^ (y + 57).to_u32() * 668265263
+    h = (h ^ (h >> 13)) * 1274126177
+    ((h ^ (h >> 16)) >> 8).to_f32() / 16777216.0
+}
+
+fn noise(x: f32, y: f32) -> f32 {
+    let xf = std.f32.floor(x)
+    let yf = std.f32.floor(y)
+    let xi = xf.to_i32()
+    let yi = yf.to_i32()
+    let fx = x - xf
+    let fy = y - yf
+    let sx = fx * fx * (3.0 - 2.0 * fx)
+    let sy = fy * fy * (3.0 - 2.0 * fy)
+    let a = hash(xi, yi)
+    let b = hash(xi + 1, yi)
+    let c = hash(xi, yi + 1)
+    let d = hash(xi + 1, yi + 1)
+    let top = a + (b - a) * sx
+    top + (c + (d - c) * sx - top) * sy
+}
+
+fn billows(x: f32, y: f32, t: f32) -> f32 {
+    noise(x, y) * 0.52 + noise(x * 2.1 + 7.0, y * 2.1 - t) * 0.3 + noise(x * 4.3 - t, y * 4.3 + 3.0) * 0.18
+}
+
+/// The value of a layer between cells, held at the edges.
+fn sample(air: [f32], base: u64, w: u64, h: u64, x: f32, y: f32) -> f32 {
+    let cx = clamp(x, 0.0, (w - 1).to_f32() - 0.001)
+    let cy = clamp(y, 0.0, (h - 1).to_f32() - 0.001)
+    let xi = cx.to_u64()
+    let yi = cy.to_u64()
+    let fx = cx - xi.to_f32()
+    let fy = cy - yi.to_f32()
+    let at = base + yi * w + xi
+    let top = air[at] + (air[at + 1] - air[at]) * fx
+    let low = air[at + w] + (air[at + w + 1] - air[at + w]) * fx
+    top + (low - top) * fy
+}
+
+fn carry(mut air: [f32], from: u64, to: u64, w: u64, h: u64, dt: f32) {
+    let n = w * h
+    let y: u64 = 0
+    while y < h {
+        let x: u64 = 0
+        while x < w {
+            let at = y * w + x
+            air[to * n + at] = sample(air, from * n, w, h, x.to_f32() - air[U * n + at] * dt, y.to_f32() - air[V * n + at] * dt)
+            x += 1
+        }
+        y += 1
+    }
+}
+
+fn copy(mut air: [f32], from: u64, to: u64, n: u64) {
+    let i: u64 = 0
+    while i < n { air[to * n + i] = air[from * n + i]; i += 1 }
+}
+
+/// Makes the air keep its volume, and go around the hills instead of through them.
+fn settle(mut air: [f32], ground: [f32], w: u64, h: u64) {
+    let n = w * h
+    // Under the lowest hill there is no air to settle.
+    let lowest: f32 = 0.0
+    for top in ground { if top > lowest { lowest = top } }
+    let floor = clamp(lowest + 3.0, 3.0, h.to_f32()).to_u64()
+    let y: u64 = 1
+    while y + 1 < floor {
+        let x: u64 = 1
+        while x + 1 < w {
+            let at = y * w + x
+            air[DIV * n + at] = (air[U * n + at + 1] - air[U * n + at - 1] + air[V * n + at + w] - air[V * n + at - w]) * 0.5
+            x += 1
+        }
+        y += 1
+    }
+    let round: u64 = 0
+    while round < 14 {
+        y = 1
+        while y + 1 < floor {
+            let x: u64 = 1
+            while x + 1 < w {
+                let at = P * n + y * w + x
+                air[at] = (air[at - 1] + air[at + 1] + air[at - w] + air[at + w] - air[DIV * n + y * w + x]) * 0.25
+                x += 1
+            }
+            y += 1
+        }
+        round += 1
+    }
+    y = 1
+    while y + 1 < floor {
+        let x: u64 = 1
+        while x + 1 < w {
+            let at = y * w + x
+            if y.to_f32() >= ground[x] {
+                air[U * n + at] = 0.0
+                air[V * n + at] = 0.0
+            } else {
+                air[U * n + at] -= (air[P * n + at + 1] - air[P * n + at - 1]) * 0.5
+                air[V * n + at] -= (air[P * n + at + w] - air[P * n + at - w]) * 0.5
+            }
+            x += 1
+        }
+        y += 1
+    }
+}
+
+/// What the page asks for in each step. `rain` goes from 0 to 1. `cloud` is how much
+/// wants to form: around 1 it covers the sky, and the page moves it until as much is covered as it should. `wind` is in cells per second,
+/// negative towards the left, and `drift` is how far it has carried the clouds. `x`, `y` is the pointer in cells;
+/// `push` is 0 without one.
+@derive(Copy)
+pub struct Ask { t: f32, dt: f32, cloud: f32, rain: f32, wind: f32, drift: f32, slant: f32, x: f32, y: f32, dx: f32, dy: f32, push: f32 }
+
+pub fn step(mut air: [f32], ground: [f32], w: u64, h: u64, ask: Ask) {
+    let n = w * h
+    let dt = ask.dt
+    let wide = w.to_f32()
+    let tall = h.to_f32()
+    let wind = ask.wind
+    // Where the air rises changes along the ground, not with the height, so it is worked out once per column.
+    let x: u64 = 0
+    while x < w {
+        air[TMP * n + x] = noise(x.to_f32() * 0.11, ask.t * 0.35) - 0.42
+        x += 1
+    }
+    let y: u64 = 0
+    while y < h {
+        let fy = y.to_f32() / tall
+        x = 0
+        while x < w {
+            let at = y * w + x
+            let cloud = air[CLOUD * n + at]
+            // The wind of the hour, and the lift of thick cloud, which boils upwards.
+            let u = air[U * n + at] + (wind * (1.0 - fy * 0.5) - air[U * n + at]) * dt * 0.9
+            let v = air[V * n + at] * (1.0 - dt * 0.8) - cloud * air[TMP * n + x] * dt * 26.0
+            if ask.push > 0.0 {
+                let dx = x.to_f32() - ask.x
+                // A character is about twice as tall as it is wide.
+                let dy = (y.to_f32() - ask.y) * 1.9
+                let near = std.f32.exp(0.0 - (dx * dx + dy * dy) / 90.0) * ask.push
+                u += (ask.dx * 5.0 + dx * 2.2) * near * dt * 5.0
+                v += (ask.dy * 5.0 + dy * 1.2) * near * dt * 5.0
+            }
+            air[U * n + at] = clamp(u, -90.0, 90.0)
+            air[V * n + at] = clamp(v, -60.0, 60.0)
+            x += 1
+        }
+        y += 1
+    }
+    settle(mut air, ground, w, h)
+    carry(mut air, U, TMP, w, h, dt)
+    carry(mut air, V, TMP2, w, h, dt)
+    copy(mut air, TMP, U, n)
+    copy(mut air, TMP2, V, n)
+    carry(mut air, CLOUD, TMP, w, h, dt)
+
+    // Humid air condenses in billows that drift with the wind; what the air carried off closes again.
+    let drift = ask.drift
+    let scale = 9.0 / tall
+    // Without clouds to make, the ones there are fade out.
+    let some = clamp(ask.cloud * 5.0, 0.0, 1.0)
+    x = 0
+    while x < w {
+        air[TMP2 * n + x] = noise((x.to_f32() - drift) / wide * 3.1 + 20.0, ask.t * 0.02) - 0.5
+        x += 1
+    }
+    y = 0
+    while y < h {
+        let fy = y.to_f32() / tall
+        // Thick at the top, with a flat base near the hills.
+        let depth = clamp((0.5 + ask.cloud * 0.1 - fy) * 5.0, 0.0, 1.0) * some
+        x = 0
+        while x < w {
+            let at = y * w + x
+            let want: f32 = 0.0
+            if depth > 0.0 {
+                let shape = billows((x.to_f32() - drift) * scale * 0.42, y.to_f32() * scale, ask.t * 0.06)
+                want = clamp((shape - 0.72 + ask.cloud * 0.5 + air[TMP2 * n + x] * 0.7) * 3.4, 0.0, 1.0) * depth
+            }
+            let was = air[TMP * n + at]
+            let rate: f32 = if want > was { 0.55 } else { 0.8 }
+            air[CLOUD * n + at] = clamp(was + (want - was) * dt * rate, 0.0, 1.0)
+            x += 1
+        }
+        y += 1
+    }
+
+    // Rain leaves where the column above is thick, and falls slanted by the wind.
+    x = 0
+    while x < w {
+        let above: f32 = 0.0
+        y = 0
+        while y < h {
+            above += air[CLOUD * n + y * w + x]
+            y += 1
+        }
+        let sheet = noise((x.to_f32() - drift * 1.15) * 0.05, ask.t * 0.12)
+        let gives = clamp((above / tall - 0.2) * 4.0, 0.0, 1.0) * clamp((sheet - 0.38 + ask.rain * 0.3) * 3.2, 0.0, 1.0) * ask.rain
+        air[TMP * n + x] = gives
+        x += 1
+    }
+    y = 0
+    while y < h {
+        x = 0
+        while x < w {
+            let at = y * w + x
+            let open = 1.0 - air[CLOUD * n + at]
+            let from = x.to_f32() - y.to_f32() * ask.slant
+            let gives = air[TMP * n + clamp(from, 0.0, wide - 1.0).to_u64()]
+            let low = clamp((y.to_f32() / tall - 0.3) * 6.0, 0.0, 1.0)
+            let rain = air[RAIN * n + at]
+            air[RAIN * n + at] = rain + (gives * low * open - rain) * clamp(dt * 1.6, 0.0, 1.0)
+            x += 1
+        }
+        y += 1
+    }
+
+    fade(mut air, w, h, dt)
+}
+
+/// The light of a bolt spreads through the cloud and goes out.
+fn fade(mut air: [f32], w: u64, h: u64, dt: f32) {
+    let n = w * h
+    let keep = std.f32.exp(0.0 - dt * 5.5)
+    let i: u64 = 0
+    while i < n {
+        air[BOLT * n + i] *= std.f32.exp(0.0 - dt * 7.0)
+        i += 1
+    }
+    let y: u64 = 1
+    while y + 1 < h {
+        let x: u64 = 1
+        while x + 1 < w {
+            let at = GLOW * n + y * w + x
+            air[TMP * n + y * w + x] = (air[at] * 0.4 + (air[at - 1] + air[at + 1]) * 0.2 + (air[at - w] + air[at + w]) * 0.1) * keep
+            x += 1
+        }
+        y += 1
+    }
+    y = 1
+    while y + 1 < h {
+        let x: u64 = 1
+        while x + 1 < w {
+            air[GLOW * n + y * w + x] = air[TMP * n + y * w + x]
+            x += 1
+        }
+        y += 1
+    }
+}
+
+/// One branch of the bolt. It goes down in uneven steps and leaves thinner branches behind.
+@overflow(wrap)
+fn branch(mut air: [f32], ground: [f32], w: u64, h: u64, from_x: f32, from_y: f32, aim: f32, power: f32, life: i32, seed: i32) {
+    let n = w * h
+    let x = from_x
+    let y = from_y
+    let lean: f32 = 0.0
+    let i: i32 = 0
+    while i < life {
+        if x < 1.0 || x >= (w - 1).to_f32() || y < 0.0 || y >= (h - 1).to_f32() { return }
+        let at = y.to_u64() * w + x.to_u64()
+        if power > air[BOLT * n + at] { air[BOLT * n + at] = power }
+        // Light around it, over a few cells, so the diffusion has something to spread.
+        let dy: i32 = -3
+        while dy <= 3 {
+            let dx: i32 = -7
+            while dx <= 7 {
+                let cx = x.to_i32() + dx
+                let cy = y.to_i32() + dy
+                if cx > 0 && cy > 0 && cx.to_u64() < w - 1 && cy.to_u64() < h - 1 {
+                    let c = GLOW * n + cy.to_u64() * w + cx.to_u64()
+                    let g = power / (1.0 + (dx * dx).to_f32() * 0.12 + (dy * dy).to_f32() * 0.5)
+                    if g > air[c] { air[c] = g }
+                }
+                dx += 1
+            }
+            dy += 1
+        }
+        if y >= ground[x.to_u64()] { return }
+        let r = hash(i, seed)
+        if i % 3 == 0 { lean = (r - 0.5) * 3.4 }
+        x += lean * 0.6 + clamp((aim - x) * 0.05, -0.7, 0.7)
+        y += 0.55 + hash(i + 50, seed) * 0.45
+        if power > 0.35 && hash(i + 900, seed) > 0.88 {
+            let side: f32 = if hash(i + 300, seed) > 0.5 { 1.0 } else { -1.0 }
+            branch(mut air, ground, w, h, x, y, x + side * 40.0, power * 0.55, life / 3, seed + i * 31 + 7)
+        }
+        i += 1
+    }
+}
+
+fn fits(air: [f32], ground: [f32], w: u32, h: u32) -> bool {
+    w >= 8 && h >= 8 && w <= 2000 && h <= 1000
+        && air.len() >= w.to_u64() * h.to_u64() * LAYERS && ground.len() >= w.to_u64()
+}
+
+pub fn advance(mut air: [f32], ground: [f32], w: u32, h: u32, ask: Ask) -> i32 {
+    if !fits(air, ground, w, h) { return -1 }
+    let safe = ask
+    safe.dt = clamp(ask.dt, 0.0, 0.1)
+    safe.cloud = clamp(ask.cloud, 0.0, 1.6)
+    safe.rain = clamp(ask.rain, 0.0, 1.0)
+    safe.wind = clamp(ask.wind, -40.0, 40.0)
+    safe.slant = clamp(ask.slant, -1.0, 1.0)
+    step(mut air, ground, w.to_u64(), h.to_u64(), safe)
+    0
+}
+
+/// A bolt from the cloud to the hill under `x`.
+pub fn strike(mut air: [f32], ground: [f32], w: u32, h: u32, x: f32, seed: u32) -> i32 {
+    if !fits(air, ground, w, h) { return -1 }
+    let s = (seed % 100_000).to_i32()
+    let start = x + (hash(s, 5) - 0.5) * w.to_f32() * 0.16
+    branch(mut air, ground, w.to_u64(), h.to_u64(), clamp(start, 2.0, w.to_f32() - 3.0), h.to_f32() * (0.12 + hash(s, 9) * 0.12), x, 1.0, 400, s)
+    0
+}
+
+@export("sky_step")
+pub fn sky_step(mut air: [f32], ground: [f32], w: u32, h: u32, t: f32, dt: f32, cloud: f32, rain: f32, wind: f32, drift: f32, slant: f32, x: f32, y: f32, dx: f32, dy: f32, push: f32) -> i32 {
+    advance(mut air, ground, w, h, Ask { t, dt, cloud, rain, wind, drift, slant, x, y, dx, dy, push })
+}
+
+@export("sky_bolt")
+pub fn sky_bolt(mut air: [f32], ground: [f32], w: u32, h: u32, x: f32, seed: u32) -> i32 {
+    strike(mut air, ground, w, h, x, seed)
+}

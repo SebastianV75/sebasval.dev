@@ -1,4 +1,5 @@
 import type { art } from './art';
+import type { Kind as WeatherKind } from './scripts/weather';
 
 export type Lang = 'en' | 'es';
 
@@ -166,8 +167,10 @@ export const copy = {
     copy: 'copy',
     copied: 'copied',
     copyLabel: 'Copy email address',
-    view: 'This is the sky over Chihuahua right now, seen from downtown: the hills, stars and planets are where they should be. The disc isn’t: I put it in the middle on purpose. At night it’s the Moon in today’s phase, and by day it’s the Sun. The violet stars are my projects.',
+    view: 'This is the sky over Chihuahua right now, seen from downtown: the hills, stars and planets are where they should be. The disc isn’t: I put it in the middle on purpose. At night it’s the Moon in today’s phase, and by day it’s the Sun. If it’s cloudy or raining there, it is here too. The violet stars are my projects.',
     clock: 'Local time there:',
+    weatherNow: 'Weather:',
+    weather: { clear: 'clear', partly: 'partly cloudy', cloudy: 'cloudy', fog: 'fog', rain: 'rain', snow: 'snow', thunder: 'thunderstorm' },
   },
   es: {
     title: 'Sebastián Valenzuela · Desarrollador de software en Chihuahua',
@@ -199,10 +202,12 @@ export const copy = {
     copy: 'copiar',
     copied: 'copiado',
     copyLabel: 'Copiar correo',
-    view: 'Es el cielo de Chihuahua en este momento, visto desde el centro: los cerros, las estrellas y los planetas están en su lugar. El disco no, ese lo puse en medio a propósito: de noche es la luna con la fase de hoy y de día es el sol. Las estrellas moradas son mis proyectos.',
+    view: 'Es el cielo de Chihuahua en este momento, visto desde el centro: los cerros, las estrellas y los planetas están en su lugar. El disco no, ese lo puse en medio a propósito: de noche es la luna con la fase de hoy y de día es el sol. Si allá está nublado o llueve, aquí también. Las estrellas moradas son mis proyectos.',
     clock: 'Hora de allá:',
+    weatherNow: 'Clima:',
+    weather: { clear: 'despejado', partly: 'medio nublado', cloudy: 'nublado', fog: 'niebla', rain: 'lluvia', snow: 'nieve', thunder: 'tormenta eléctrica' },
   },
-} satisfies Record<Lang, Record<string, string>>;
+} satisfies Record<Lang, Record<string, string | Record<WeatherKind, string>>>;
 
 export type Kind = 'story' | 'case';
 

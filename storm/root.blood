@@ -1,0 +1,10 @@
+namespace storm
+
+/// The build keeps what this function can reach.
+@export("sky_root")
+pub fn root(flag: u32) -> i32 {
+    let air: [f32; 1] = [0.0]
+    let ground: [f32; 1] = [0.0]
+    if flag == 1 { return sky_step(mut air, ground, 1, 1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0) + sky_bolt(mut air, ground, 1, 1, 0.0, 1) }
+    0
+}

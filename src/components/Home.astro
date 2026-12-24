@@ -117,11 +117,12 @@ const schema = {
         <a class="link" href={t.usesUrl}>{t.uses}</a>
         <a class="link" href={t.cvUrl}>{t.cv}</a>
       </div>
-      <p class="quiet">{t.view} <span data-clock hidden>{t.clock} <time></time>.</span></p>
+      <p class="quiet">{t.view} <span data-clock hidden>{t.clock} <time></time>.</span> <span data-weather={JSON.stringify(t.weather)} hidden>{t.weatherNow} <span></span> (<a class="link" href="https://open-meteo.com/">Open-Meteo</a>).</span></p>
     </footer>
 
     <script>
       import { startSky } from '../scripts/sky';
+      import { watchWeather } from '../scripts/weather';
 
       const now = document.querySelector<HTMLElement>('[data-now]')!;
       if (Date.now() - Date.parse(now.dataset.now!) > 90 * 86_400_000) now.hidden = true;
@@ -131,13 +132,20 @@ const schema = {
       const pause = document.querySelector<HTMLButtonElement>('[data-pause]')!;
       const names = [pause.textContent!, pause.dataset.resume!];
       document.fonts.load('500 14px OpenMono').finally(() => {
-        const setPaused = startSky(canvas, host, document.documentElement.lang, [...host.querySelectorAll<HTMLElement>('[data-star]')]);
-        if (!setPaused) return;
+        const sky = startSky(canvas, host, document.documentElement.lang, [...host.querySelectorAll<HTMLElement>('[data-star]')]);
+        const report = document.querySelector<HTMLElement>('[data-weather]')!;
+        const kinds: Record<string, string> = JSON.parse(report.dataset.weather!);
+        watchWeather((weather) => {
+          report.querySelector('span')!.textContent = `${weather.celsius} °C, ${kinds[weather.kind]}`;
+          report.hidden = false;
+          sky?.show(weather);
+        });
+        if (!sky) return;
         let paused = false;
         const set = (stop: boolean) => {
           paused = stop;
           pause.textContent = names[Number(stop)]!;
-          setPaused(stop);
+          sky.pause(stop);
         };
         // Storage can be blocked; then the choice lasts until the page is left.
         try {
