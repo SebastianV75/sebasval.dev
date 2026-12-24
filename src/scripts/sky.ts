@@ -1,11 +1,14 @@
 import { FAR, FROM, NEAR, STARS, STEP } from '../data/chihuahua';
 import { moonCycle } from './moon';
 import { fromChihuahua, planets, sun } from './orbit';
+import type { Air, Storm } from './storm';
+import type { Weather } from './weather';
 
 /**
  * The sky over Chihuahua, looking from the east around to the south, drawn with characters on a canvas grid.
  * The skyline comes from elevation data; stars and planets are placed for this moment, and the light follows the real Sun.
  * Only the disc is staged: Moon by night and Sun by day, always near the middle.
+ * The clouds, the rain and the wind are the ones there are now; the simulation behind them is only loaded when there are any.
  * The projects are a constellation over it: their stars are links in the page, and the line between them is drawn here.
  * Every frame computes what each cell should show and repaints only the cells that changed.
  */
@@ -36,6 +39,7 @@ const SHADES = INKS.map((ink) =>
 
 const HILL_RAMP = ' .:-=+*#';
 const MOON_RAMP = '=+*#%@';
+const CLOUD_RAMP = '.:-=+*#';
 /** Ordered dithering: turns the brightness of the sky into evenly spaced dots. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
@@ -65,6 +69,13 @@ function noise(x: number, y: number): number {
 }
 
 const SPAN = (NEAR.length - 1) * STEP;
+
+/** The weather as the simulation needs it. Only the part of the wind that crosses the view moves the clouds sideways. */
+function airOf({ cloud, fall, wind, from }: Weather): Air {
+  const across = wind * Math.cos(((from + 90 - (FROM + SPAN / 2)) * Math.PI) / 180);
+  return { cloud, rain: fall, wind: clamp(across / 600, -0.08, 0.08), slant: clamp(across / 90, -0.6, 0.6) };
+}
+
 /** Where the plain starts, as a fraction of the rows. */
 const PLAIN = 0.84;
 /** Hills are drawn taller than they look, or they would be one row high. */
@@ -141,11 +152,23 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   let near = new Float32Array(0);
   let far = new Float32Array(0);
 
+  let storm: Storm | undefined;
+  let air: Air = { cloud: 0, rain: 0, wind: 0, slant: 0 };
+  let snows = false;
+  let thunder = false;
+  let nextBolt = 0;
+  /** Whether the clouds of the current weather have had time to form. */
+  let formed = true;
+  /** Seconds since the sky was told to clear. */
+  let clearing = 0;
+  /** Where the pointer's light was in the last frame. */
+  const was = { x: 0, y: 0 };
+
   const light = { x: 0, y: 0, toX: 0, toY: 0, power: 0, toPower: 0 };
   const planted: { col: number; row: number; at: number }[] = [];
   const stars = new Map<number, Star>();
-  /** Names written in the scene: hills and planets always, stars only next to the pointer. */
-  const labels: { text: string; col: number; row: number; x: number; y: number; reach: number; always: boolean; lit: number }[] = [];
+  /** Names written in the scene: hills and planets always, stars only next to the pointer. `star` is the cell of the one it names, if any. */
+  const labels: { text: string; col: number; row: number; x: number; y: number; reach: number; always: boolean; lit: number; star: number }[] = [];
   const lettering = new Map<number, { glyph: string; lit: number; always: boolean }>();
 
   /** Cells of the constellation: 0 is free sky, ROOM is kept empty behind a name, and the rest is the line, numbered from 1. */
@@ -190,6 +213,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     far = Float32Array.from({ length: cols + 1 }, (_, c) => ridge(FAR, c / cols) * rows);
     placeThread(box);
     placeNames();
+    storm?.resize(cols, rows, near);
   }
 
   function placeThread(box: DOMRect) {
@@ -269,6 +293,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
         reach: 46 * dpr,
         always: star.planet && cols >= 90,
         lit: lit.get(star.name) ?? 0,
+        star: key,
       });
     }
     for (const hill of HILLS) {
@@ -285,6 +310,7 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
         reach: ((b - a) / 2) * cw,
         always: true,
         lit: lit.get(hill.name) ?? 0,
+        star: -1,
       });
     }
     labels.splice(0, labels.length, ...labels.filter((label) => !isTaken(label)));
@@ -304,8 +330,28 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     light.y += (light.toY - light.y) * follow;
     light.power += (light.toPower - light.power) * (1 - Math.exp(-dt * 7));
 
+    if (storm) {
+      const pointer = { x: light.x / cw, y: light.y / ch, dx: (light.x - was.x) / cw, dy: (light.y - was.y) / ch, push: light.power };
+      // Standing still there is no time for them to form, so they are there at once.
+      if (!calm) storm.step(dt, air, pointer);
+      else if (!formed) for (let i = 0; i < 50; i++) storm.step(0.1, air);
+      formed = true;
+      if (!calm && thunder && now > nextBolt) {
+        // Bolts fall where it rains, never more than one every few seconds.
+        const col = Math.floor((0.04 + Math.random() * 0.92) * cols);
+        if (nextBolt && storm.rain[Math.floor(rows * 0.6) * cols + col]! > 0.3) storm.strike(col);
+        nextBolt = now + 2600 + Math.random() * 5200;
+      }
+      clearing = air.cloud ? 0 : clearing + dt;
+      if (!air.cloud && (calm || clearing > 12)) storm = undefined;
+    }
+    was.x = light.x;
+    was.y = light.y;
+    const flash = calm ? 0 : (storm?.flash.power ?? 0);
+
     lettering.clear();
     for (const label of labels) {
+      if (label.star >= 0 && storm && storm.cloud[label.star]! > 0.2) continue;
       const on = light.toPower > 0 && Math.hypot(light.toX - label.x, light.toY - label.y) < label.reach;
       label.lit = clamp(label.lit + (calm ? 1 : dt / 0.18) * (on ? 1 : -1));
       if (!label.always && !label.lit) continue;
@@ -438,6 +484,52 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
           }
         }
 
+        if (storm && row < plain) {
+          const cloud = storm.cloud[i]!;
+          const glow = storm.glow[i]!;
+          // Dithered, so its edge breaks into dots instead of ending in a line.
+          if (open && cloud + (BAYER[(row % 4) * 4 + (col % 4)]! - 0.5) * 0.2 > 0.14) {
+            const thick = clamp((cloud - 0.1) * 1.15);
+            // The Moon or the Sun behind it, when it is thin enough.
+            const through = Math.exp(-((Math.hypot(px - moonX, py - moonY) / moonR) ** 2) * 0.45) * (1 - thick * 0.75);
+            glyph = CLOUD_RAMP[Math.floor(clamp(thick * 0.86 + (grain - 0.5) * 0.16 + glow * 0.2, 0, 0.99) * CLOUD_RAMP.length)]!;
+            // Its edge is bright on the side that faces the disc, and its belly is dark.
+            const away = Math.hypot(moonX - px, moonY - py) || 1;
+            const toCol = col + Math.round(((moonX - px) / away) * 4);
+            const toRow = row + Math.round(((moonY - py) / away) * 2.4 - 0.6);
+            const facing = toRow < 0 || toCol < 0 || toCol >= cols ? 0 : clamp((cloud - storm.cloud[toRow * cols + toCol]!) * 3.2);
+            const rim = facing * (0.35 + 0.65 * Math.exp(-away / (cols * cw * 0.3)));
+            const low = dusk * (row / plain);
+            const sunset = low > 0.42 + grain * 0.3;
+            ink = sunset || (isSun && (through > 0.3 || rim > 0.3)) ? inkIndex.sun : through > 0.3 ? inkIndex.pale : inkIndex.hill;
+            level = 0.24 + (1 - thick) * 0.16 + rim * 0.46 + day * 0.12 + through * 0.5;
+            // Lit from inside by the bolt.
+            if (glow > 0.05 && !calm) {
+              ink = glow > 0.32 ? inkIndex.pale : inkIndex.star;
+              level = Math.max(level, 0.34 + glow * 0.8);
+            }
+          }
+          const rain = storm.rain[i]!;
+          if (rain > 0.06 && (open || grain > 0.45)) {
+            // Each lane falls at its own speed. Snow is slower, and sways.
+            const lane = Math.floor(col - row * air.slant + (snows ? Math.sin(t * 0.7 + row * 0.25) * 1.2 : 0));
+            const speed = hash(lane, 77);
+            const drop = snows ? Math.floor(row - t * (3 + speed * 3) + speed * 50) : Math.floor((row - t * (26 + speed * 16)) / 3 + speed * 50);
+            if (hash(lane, drop) < rain * (snows ? 0.16 : 0.4)) {
+              glyph = snows ? (speed > 0.7 ? '*' : '.') : speed > 0.55 ? '|' : speed > 0.2 ? "'" : ',';
+              ink = snows ? inkIndex.pale : inkIndex.star;
+              level = (snows ? 0.5 : 0.3) + rain * 0.22 + speed * 0.16;
+            }
+          }
+          if (storm.bolt[i]! > 0.12 && !calm) {
+            glyph = storm.bolt[i]! > 0.6 ? '#' : '+';
+            ink = inkIndex.pale;
+            level = 0.35 + storm.bolt[i]!;
+          }
+        }
+        // The hills and the wet streets take the light of the bolt, more the closer they are.
+        if (flash > 0.03 && !open && glyph !== ' ') level += flash * 0.75 * Math.exp(-(((col - storm!.flash.col) / (cols * 0.2)) ** 2));
+
         const link = thread[i]!;
         if (link === ROOM) {
           glyph = ' ';
@@ -564,6 +656,13 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
     const col = Math.floor(at.x / cw);
     const row = Math.floor(at.y / ch);
     if (row >= Math.floor(Math.min(near[col] ?? 0, far[col] ?? 0))) return;
+    // In a thunderstorm, a click on the cloud calls a bolt; anywhere else it plants a star.
+    if (thunder && storm && !isCalm() && storm.cloud[row * cols + col]! > 0.3) {
+      const now = performance.now();
+      if (storm.flash.power < 0.01) storm.strike(col);
+      nextBolt = now + 4000;
+      return;
+    }
     planted.push({ col, row, at: performance.now() });
     if (planted.length > 24) planted.shift();
     if (isCalm()) refresh();
@@ -599,9 +698,27 @@ export function startSky(canvas: HTMLCanvasElement, host: HTMLElement, lang: str
   layout();
   refresh();
 
-  return (stop: boolean) => {
-    paused = stop;
-    light.power = light.toPower = 0;
-    refresh();
+  return {
+    pause(stop: boolean) {
+      paused = stop;
+      light.power = light.toPower = 0;
+      refresh();
+    },
+    async show(weather: Weather) {
+      air = airOf(weather);
+      snows = weather.kind === 'snow';
+      thunder = weather.kind === 'thunder';
+      formed = false;
+      if (!storm && air.cloud) {
+        try {
+          const { createStorm } = await import('./storm');
+          storm = await createStorm();
+          storm.resize(cols, rows, near);
+        } catch {
+          return; // Without it, the sky stays clear.
+        }
+      }
+      if (isCalm()) refresh();
+    },
   };
 }

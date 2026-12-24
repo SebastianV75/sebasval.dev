@@ -1,0 +1,76 @@
+namespace storm
+
+fn filled(w: u64, h: u64) -> (Vec<f32>, Vec<f32>) {
+    (Vec.filled(w * h * LAYERS, 0.0), Vec.filled(w, h.to_f32() * 0.8))
+}
+
+fn run(mut air: Vec<f32>, ground: Vec<f32>, cloud: f32, rain: f32, steps: u64, push: f32) {
+    let i: u64 = 0
+    while i < steps {
+        let _ = advance(mut air, ground, 60, 30, Ask { t: i.to_f32() * 0.033, dt: 0.033, cloud, rain, wind: 2.0, drift: i.to_f32() * 0.066, slant: 0.2, x: 30.0, y: 8.0, dx: 2.0, dy: 0.0, push })
+        i += 1
+    }
+}
+
+fn sum(air: Vec<f32>, layer: u64) -> f32 {
+    let total: f32 = 0.0
+    let i: u64 = layer * 1800
+    while i < (layer + 1) * 1800 { total += air[i]; i += 1 }
+    total
+}
+
+test "a storm brings cloud and rain, and every value stays usable" {
+    let (air, ground) = filled(60, 30)
+    run(mut air, ground, 1.0, 1.0, 600, 0.0)
+    assert sum(air, CLOUD) > 100.0
+    assert sum(air, RAIN) > 5.0
+    for v in air { assert v > -1000.0 && v < 1000.0 }
+}
+
+test "clouds without rain stay dry" {
+    let (air, ground) = filled(60, 30)
+    run(mut air, ground, 1.0, 0.0, 400, 0.0)
+    assert sum(air, CLOUD) > 100.0
+    assert sum(air, RAIN) < 0.01
+}
+
+test "more cloud covers more sky, and a clear sky loses all of it" {
+    let last: f32 = 0.0
+    for cloud in [0.3f32, 0.6, 1.0] {
+        let (air, ground) = filled(60, 30)
+        run(mut air, ground, cloud, 0.0, 400, 0.0)
+        assert sum(air, CLOUD) > last + 20.0
+        last = sum(air, CLOUD)
+        run(mut air, ground, 0.0, 0.0, 400, 0.0)
+        assert sum(air, CLOUD) < 1.0
+    }
+}
+
+test "the pointer opens the cloud around it" {
+    let (air, ground) = filled(60, 30)
+    run(mut air, ground, 1.0, 1.0, 400, 0.0)
+    let (pushed, _) = filled(60, 30)
+    run(mut pushed, ground, 1.0, 1.0, 300, 0.0)
+    run(mut pushed, ground, 1.0, 1.0, 100, 1.0)
+    let change: f32 = 0.0
+    let x: u64 = 22
+    while x < 38 { change += std.f32.abs(air[8 * 60 + x] - pushed[8 * 60 + x]); x += 1 }
+    assert change > 0.5
+}
+
+test "a bolt reaches the hill and then goes out" {
+    let (air, ground) = filled(60, 30)
+    let _ = strike(mut air, ground, 60, 30, 30.0, 7)
+    let low: f32 = 0.0
+    let x: u64 = 0
+    while x < 60 { low += air[BOLT * 1800 + 23 * 60 + x]; x += 1 }
+    assert low > 0.5
+    run(mut air, ground, 0.0, 0.0, 60, 0.0)
+    assert sum(air, BOLT) < 0.01
+}
+
+test "a grid that does not fit is refused" {
+    let (air, ground) = filled(60, 30)
+    assert advance(mut air, ground, 61, 30, Ask { t: 0.0, dt: 0.1, cloud: 1.0, rain: 1.0, wind: 0.0, drift: 0.0, slant: 0.0, x: 0.0, y: 0.0, dx: 0.0, dy: 0.0, push: 0.0 }) == -1
+    assert strike(mut air, ground, 60, 31, 4.0, 1) == -1
+}

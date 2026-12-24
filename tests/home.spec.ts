@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, setWeather, test, type Page } from './test';
 
 const HOMES = [
   { path: '/', pause: 'pause sky', resume: 'resume sky' },
@@ -116,4 +116,69 @@ for (const { path, pause, resume } of HOMES) {
       expect(covered).toEqual([]);
     });
   }
+}
+
+const STORM = { temperature_2m: 17.6, cloud_cover: 100, weather_code: 95, wind_speed_10m: 22 };
+
+/** Cells of the sky that are drawn, over the hills. */
+const drawn = (page: Page) =>
+  page.locator('[data-sky] canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, Math.floor(canvas.height * 0.4));
+    let count = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]) count++;
+    return count / (data.length / 4);
+  });
+
+for (const [path, clear, thunder] of [['/', '21 °C, clear', '18 °C, thunderstorm'], ['/es/', '21 °C, despejado', '18 °C, tormenta eléctrica']] as const) {
+  test(`${path} tells the weather, and loads no storm under a clear sky`, async ({ page }) => {
+    const loaded: string[] = [];
+    page.on('request', (request) => loaded.push(request.url()));
+    await page.goto(path);
+    await expect(page.locator('[data-weather]')).toContainText(clear);
+    await page.waitForTimeout(300);
+    expect(loaded.filter((url) => url.endsWith('.wasm'))).toEqual([]);
+  });
+
+  test(`${path} covers the sky when it is stormy, also with reduced motion`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(path);
+    await expect(page.locator('[data-weather]')).toContainText(clear);
+    const before = await drawn(page);
+    await setWeather(page, STORM);
+    await page.reload();
+    await expect(page.locator('[data-weather]')).toContainText(thunder);
+    await expect.poll(() => drawn(page)).toBeGreaterThan(before + 0.03);
+    const still = await sky(page);
+    await page.waitForTimeout(500);
+    expect(await sky(page)).toBe(still);
+  });
+}
+
+test('the clouds move, and stop with the pause button', async ({ page }) => {
+  await setWeather(page, STORM);
+  await page.goto('/');
+  const before = await drawn(page);
+  await expect.poll(() => drawn(page), { timeout: 15_000 }).toBeGreaterThan(before + 0.03);
+  await page.getByRole('button', { name: 'pause sky' }).click();
+  const paused = await sky(page);
+  await page.waitForTimeout(500);
+  expect(await sky(page)).toBe(paused);
+});
+
+for (const [why, answer] of [
+  ['is down', { status: 503 }],
+  ['sends something else', { json: { current: { temperature_2m: null } } }],
+] as const) {
+  test(`the page stays quiet about the weather when Open-Meteo ${why}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.route('https://api.open-meteo.com/**', (route) => route.fulfill(answer));
+    const asked = page.waitForResponse('https://api.open-meteo.com/**');
+    await page.goto('/');
+    await asked;
+    await page.waitForTimeout(200);
+    await expect(page.locator('[data-weather]')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'pause sky' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 }
