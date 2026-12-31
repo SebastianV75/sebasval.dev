@@ -105,6 +105,7 @@ const schema = {
 
     <footer class="wrap">
       <div class="contact">
+        <!--email_off-->
         <span class="email">
           <a class="link" href={`mailto:${links.email}`}>{links.email}</a>
           <button type="button" data-copy={links.email} aria-label={t.copyLabel}>
@@ -112,6 +113,7 @@ const schema = {
           </button>
           <span class="sr" role="status" data-copied={t.copied}></span>
         </span>
+        <!--/email_off-->
         <a class="link" href={links.github}>GitHub</a>
         <a class="link" href={links.x}>X</a>
         <a class="link" href={t.usesUrl}>{t.uses}</a>
